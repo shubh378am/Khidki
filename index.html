@@ -331,7 +331,11 @@ function shown(from=live()){
 }
 let rank={};
 const reshuffle=()=>{rank={}},mix=l=>[...l].sort((a,b)=>(rank[a.key||a.id]??=Math.random())-(rank[b.key||b.id]??=Math.random()));
-const face=c=>mine.faces?.[c.key]||c.shorts,reel=c=>`<button class="w" data-reel="${c.key}">${pane({id:face(c),cats:c.cats})}<span class="sill" style="display:block"></span><b>${esc(c.name)}</b></button>`;
+/* each channel's Shorts, remembered for 6 hours so a new visit asks YouTube again */
+let reels={};try{reels=JSON.parse(localStorage.getItem('khidki.reels'))||{}}catch(e){}
+const reelIds=c=>{const x=reels[c.key];return x&&Date.now()-x.t<216e5&&Array.isArray(x.ids)&&x.ids.length?x.ids:null};
+const keepReels=(c,ids)=>{reels[c.key]={t:Date.now(),ids:ids.slice(0,60)};try{localStorage.setItem('khidki.reels',JSON.stringify(reels))}catch(e){}};
+const face=c=>reels[c.key]?.ids?.[0]||c.shorts,reel=c=>`<button class="w" data-reel="${c.key}">${pane({id:face(c),cats:c.cats})}<span class="sill" style="display:block"></span><b>${esc(c.name)}</b></button>`;
 const door=c=>`<button class="w" data-ch="${c.key}">${pane({id:c.pic,cats:c.cats})}<span class="sill" style="display:block"></span><b>${esc(c.name)}</b></button>`;
 function draw(){
   const ch=doors(),has=k=>k==='all'||[...ch,...live()].some(x=>x.cats.includes(k));if(!has(cat))cat='all';
@@ -373,9 +377,9 @@ async function play(box,v,next){
   if(me!==turn)return;
   player=new YT.Player(box.firstChild,{host:'https://www.youtube-nocookie.com',...(v.list?{}:{videoId:v.id}),width:'100%',height:'100%',
     playerVars:{autoplay:1,playsinline:1,rel:0,iv_load_policy:3,origin:location.origin,...(v.list&&!v.at?{listType:'playlist',list:v.list}:{})},
-    events:{onReady:e=>{if(v.at&&me===turn)e.target.loadPlaylist({listType:'playlist',list:v.list,index:v.at})},
-            onStateChange:e=>{if(e.data===1&&me===turn){v.learn?.(e.target.getPlaylist?.());fails=0}if(e.data===0&&me===turn){stop();panel(box,'',again,next)}},
-            onError:()=>{if(me===turn){stop();if(v.learn&&++fails<6){v.learn(null);return next()}panel(box,'This video cannot play here.',null,next)}}}});
+    events:{onReady:e=>{if(me===turn)v.learn?.(e.target.getPlaylist?.());if(v.at&&me===turn)e.target.loadPlaylist({listType:'playlist',list:v.list,index:v.at})},
+            onStateChange:e=>{if(me===turn){v.learn?.(e.target.getPlaylist?.());if(e.data===1)fails=0}if(e.data===0&&me===turn){stop();panel(box,'',again,next)}},
+            onError:()=>{if(me===turn){stop();if(v.learn&&++fails<6){v.broke();return next()}panel(box,'This video cannot play here.',null,next)}}}});
 }
 
 /* watch screen */
@@ -403,22 +407,24 @@ const shuffle=l=>{for(let i=l.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[l
 const step=n=>{const s=$('feed').children[n];if(s){tapped=true;s.scrollIntoView({behavior:'smooth'})}};
 function mixer(first){
   const ok=x=>cat==='all'||x.cats.includes(cat),picks=live().filter(x=>x.short&&ok(x)&&x!==first),
-   chans=doors().filter(c=>c.shorts&&(ok(c)||c===first)).map(c=>({c,len:10,ids:null,bad:0,todo:c===first?[0,...shuffle(span(1,10))]:shuffle(span(0,10))}));
+   order=(ids,from)=>shuffle(span(from,Math.min(10,ids.length))).concat(shuffle(span(10,ids.length))),
+   chans=doors().filter(c=>c.shorts&&(ok(c)||c===first)).map(c=>{const ids=reelIds(c);return {c,ids,bad:0,todo:ids?order(ids,0):[]}});
   let pq=shuffle([...picks]),round=[];
-  const from=h=>{
-    if(!h.todo.length)h.todo=shuffle(span(0,h.len));
-    const n=h.todo.shift(),it={name:h.c.name,cats:h.c.cats,list:'UUSH'+h.c.list.slice(2),at:n,get id(){return h.ids?.[n]||h.c.shorts}};
-    it.learn=ids=>{
-      if(!ids){h.bad++;return}
-      if(h.ids||!ids.length)return;
-      h.ids=ids;const top=Math.min(ids.length,60);h.todo=h.todo.filter(x=>x<top).concat(shuffle(span(h.len,top)));h.len=top;
-      mine.faces={...mine.faces,[h.c.key]:ids[0]};save();
-    };
-    return it;
-  };
+  const pull=h=>{if(!h.todo.length)h.todo=order(h.ids,0);return h.ids[h.todo.shift()]};
+  /* until the list is known, play it from the top: that is the newest Short */
+  const from=h=>({h,vid:null,name:h.c.name,cats:h.c.cats,
+    get id(){return this.vid||(h.ids?this.vid=pull(h):h.c.shorts)},
+    get list(){return h.ids||this.vid?undefined:'UUSH'+h.c.list.slice(2)},
+    learn(ids){
+      if(h.ids||!ids?.length)return;
+      h.ids=ids.slice(0,60);this.vid=h.ids[0];h.todo=order(h.ids,1);keepReels(h.c,h.ids);
+      feed.forEach((x,i)=>{if(i>at&&x.h===h)paint(i)});
+    },
+    broke(){if(!h.ids)h.bad++}
+  });
   let start=first;
   return ()=>{
-    if(start){const f=start;start=null;return f.key?from(chans.find(h=>h.c===f)):f}
+    if(start){const f=start;start=null;if(!f.key)return f;const h=chans.find(h=>h.c===f),it=from(h);if(h.ids){it.vid=h.ids[0];h.todo=h.todo.filter(n=>n)}return it}
     if(!round.length){
       round=shuffle(chans.filter(h=>h.bad<3)).map(h=>()=>from(h));
       const n=Math.max(1,Math.ceil(round.length/3));
@@ -427,6 +433,7 @@ function mixer(first){
     return round.length?round.shift()():(first.key?null:first);
   };
 }
+const paint=i=>{const b=$('feed').children[i].firstChild;poster(b,feed[i],()=>play(b,feed[i],()=>step(i+1)))};
 function grow(n){
   for(;n>0;n--){
     if(mine.brk&&feed.length>=mine.brk){
@@ -435,7 +442,7 @@ function grow(n){
     }
     const x=more();if(!x)return;
     const i=feed.push(x)-1;$('feed').insertAdjacentHTML('beforeend','<div class="slide"><div class="box"></div></div>');
-    const l=$('feed').lastElementChild;poster(l.firstChild,x,()=>play(l.firstChild,x,()=>step(i+1)));eye.observe(l);
+    paint(i);eye.observe($('feed').lastElementChild);
   }
 }
 function openSwipe(v){
@@ -445,7 +452,7 @@ function openSwipe(v){
 }
 function arrive(i){
   if(i===at||i<0)return;const s=$('feed').children,old=feed[at];stop();
-  if(old){const o=at,b=s[o].firstChild;poster(b,old,()=>play(b,old,()=>step(o+1)))}
+  if(old)paint(at);
   at=i;if(i>feed.length-4)grow(5);
   const x=feed[i];$('st').textContent=x?.name||'';$('sprev').disabled=i<1;$('snext').disabled=i>=s.length-1;
   if(x&&tapped)play(s[i].firstChild,x,()=>step(i+1));

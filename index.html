@@ -379,7 +379,7 @@ async function play(box,v,next){
     playerVars:{autoplay:1,playsinline:1,rel:0,iv_load_policy:3,origin:location.origin,...(v.list&&!v.at?{listType:'playlist',list:v.list}:{})},
     events:{onReady:e=>{if(me===turn)v.learn?.(e.target.getPlaylist?.());if(v.at&&me===turn)e.target.loadPlaylist({listType:'playlist',list:v.list,index:v.at})},
             onStateChange:e=>{if(me===turn){v.learn?.(e.target.getPlaylist?.());if(e.data===1)fails=0}if(e.data===0&&me===turn){stop();panel(box,'',again,next)}},
-            onError:()=>{if(me===turn){stop();if(v.learn&&++fails<6){v.broke();return next()}panel(box,'This video cannot play here.',null,next)}}}});
+            onError:e=>{if(me===turn){stop();if(v.learn&&e.data>=100&&++fails<6){v.broke();return next()}panel(box,`This video would not start. (YouTube code ${+e.data})`,again,next)}}}});
 }
 
 /* watch screen */

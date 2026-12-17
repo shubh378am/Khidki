@@ -365,8 +365,9 @@ async function play(box,v,next){
   try{await loadApi()}catch(e){if(me===turn)panel(box,'YouTube did not load. Check the internet, then try again.',again,next);return}
   if(me!==turn)return;
   player=new YT.Player(box.firstChild,{host:'https://www.youtube-nocookie.com',...(v.list?{}:{videoId:v.id}),width:'100%',height:'100%',
-    playerVars:{autoplay:1,playsinline:1,rel:0,iv_load_policy:3,origin:location.origin,...(v.list?{listType:'playlist',list:v.list,index:v.at}:{})},
-    events:{onStateChange:e=>{if(e.data===0&&me===turn){stop();panel(box,'',again,next)}},
+    playerVars:{autoplay:1,playsinline:1,rel:0,iv_load_policy:3,origin:location.origin,...(v.list&&!v.at?{listType:'playlist',list:v.list}:{})},
+    events:{onReady:e=>{if(v.at&&me===turn)e.target.loadPlaylist({listType:'playlist',list:v.list,index:v.at})},
+            onStateChange:e=>{if(e.data===0&&me===turn){stop();panel(box,'',again,next)}},
             onError:()=>{if(me===turn){stop();panel(box,'This video cannot play here.',null,next)}}}});
 }
 

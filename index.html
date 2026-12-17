@@ -147,7 +147,7 @@ footer p{max-width:54ch;font-size:15px}
 
 <main class="in">
   <div id="top"></div>
-  <section id="shortsec"><div class="hd"><h2>Short songs</h2><button class="btn" id="swipeall">Swipe and watch</button></div><div class="tall" id="tall"></div></section>
+  <section id="shortsec"><div class="hd"><h2>Shorts</h2><button class="btn" id="swipeall">Swipe and watch</button></div><div class="tall" id="tall"></div></section>
   <section id="chansec"><h2 style="margin-bottom:12px">Channels</h2><div class="grid doors" id="doors"></div></section>
   <section id="longsec"><h2 style="margin-bottom:12px" id="longh">Picked videos</h2><div class="grid" id="grid"></div></section>
   <p class="none" id="none" hidden>Nothing here matches. Try a shorter word, or tap a picture above.</p>
@@ -179,6 +179,8 @@ footer p{max-width:54ch;font-size:15px}
   </div>
   <div id="panel" hidden>
     <fieldset id="ages" style="margin:8px 0 28px"><legend style="font-weight:800;font-size:26px;line-height:1.1;margin-bottom:12px">Who is watching?</legend></fieldset>
+    <fieldset id="brk" style="margin:8px 0 28px"><legend style="font-weight:800;font-size:26px;line-height:1.1;margin-bottom:12px">Stop the Shorts feed after</legend>
+      <label><input type="radio" name="brk" value="0">Never</label><label><input type="radio" name="brk" value="10">10 videos</label><label><input type="radio" name="brk" value="20">20 videos</label></fieldset>
     <h2>Add a video</h2>
     <form id="add">
       <label>YouTube link<input type="url" id="alink" placeholder="https://www.youtube.com/watch?v=" required></label>
@@ -205,28 +207,29 @@ footer p{max-width:54ch;font-size:15px}
    list   a YouTube playlist. For a channel's uploads, take its channel
           id (UCxxxx) and change the second letter C to U (UUxxxx).
    pic    a video whose picture is used on the door
+   shorts the picture for its Shorts; leave out if it has no Shorts
 ------------------------------------------------------------------- */
 const CHANNELS = [
   {key:"msrachel",name:"Ms Rachel",ages:[1],cats:["learn","songs"],list:"UUG2CL6EUjG8TVT1Tpl9nJdg",pic:"OUkVaHNzNwY"},
-  {key:"supersimple",name:"Super Simple Songs",ages:[1],cats:["songs"],list:"UULsooMJoIpl_7ux2jvdPB-Q",pic:"lGCLpg82QDU"},
-  {key:"sesame",name:"Sesame Street",ages:[1],cats:["learn","songs"],list:"UUoookXUzPciGrEZEXmh4Jjg",pic:"N3196vEqNC4"},
-  {key:"chuchu",name:"ChuChu TV",ages:[1],cats:["songs"],list:"UUBnZ16ahKA2DZ_T5W0FPUXg",pic:"68Yex6mrTJ0"},
-  {key:"infobells",name:"Infobells Hindi",ages:[1],cats:["hindi","songs"],list:"UU1ciY6kR3yj3kaKZ6R7ewAg",pic:"jGn9VoIsM5g"},
-  {key:"numberblocks",name:"Numberblocks",ages:[2],cats:["learn"],list:"UUPlwvN0w4qFSP1FllALB92w",pic:"o7woavNWOEI"},
-  {key:"alphablocks",name:"Alphablocks",ages:[2],cats:["learn"],list:"UU_qs3c0ehDvZkbiEbOj6Drg",pic:"rQiYGyV5spA"},
-  {key:"bluey",name:"Bluey",ages:[2],cats:["stories"],list:"UUVzLLZkDuFGAE2BGdBuBNBg",pic:"FlMuZ8rnqXw"},
-  {key:"peppa",name:"Peppa Pig",ages:[2],cats:["stories"],list:"UUAOtE1V7Ots4DjM8JLlrYgg",pic:"p8onUMouOwg"},
+  {key:"supersimple",name:"Super Simple Songs",ages:[1],cats:["songs"],list:"UULsooMJoIpl_7ux2jvdPB-Q",pic:"lGCLpg82QDU",shorts:"iB2JoKjhOGE"},
+  {key:"sesame",name:"Sesame Street",ages:[1],cats:["learn","songs"],list:"UUoookXUzPciGrEZEXmh4Jjg",pic:"N3196vEqNC4",shorts:"N3196vEqNC4"},
+  {key:"chuchu",name:"ChuChu TV",ages:[1],cats:["songs"],list:"UUBnZ16ahKA2DZ_T5W0FPUXg",pic:"68Yex6mrTJ0",shorts:"68Yex6mrTJ0"},
+  {key:"infobells",name:"Infobells Hindi",ages:[1],cats:["hindi","songs"],list:"UU1ciY6kR3yj3kaKZ6R7ewAg",pic:"jGn9VoIsM5g",shorts:"fX6urCyCbks"},
+  {key:"numberblocks",name:"Numberblocks",ages:[2],cats:["learn"],list:"UUPlwvN0w4qFSP1FllALB92w",pic:"o7woavNWOEI",shorts:"2XwZPoBNkyI"},
+  {key:"alphablocks",name:"Alphablocks",ages:[2],cats:["learn"],list:"UU_qs3c0ehDvZkbiEbOj6Drg",pic:"rQiYGyV5spA",shorts:"rQiYGyV5spA"},
+  {key:"bluey",name:"Bluey",ages:[2],cats:["stories"],list:"UUVzLLZkDuFGAE2BGdBuBNBg",pic:"FlMuZ8rnqXw",shorts:"J0-fqpEL6No"},
+  {key:"peppa",name:"Peppa Pig",ages:[2],cats:["stories"],list:"UUAOtE1V7Ots4DjM8JLlrYgg",pic:"p8onUMouOwg",shorts:"upczyLXx3gk"},
   {key:"storybots",name:"StoryBots space songs",ages:[2],cats:["songs","science"],list:"PLPphPHIzdSQNZ5eH4InGXlwxvrjIvtaDw",pic:"i235Y2HRksA"},
-  {key:"blippi",name:"Blippi",ages:[2],cats:["go","learn"],list:"UU5PYHgAzJ1wLEidB58SK6Xw",pic:"ONLR_u0n6ec"},
-  {key:"cosmic",name:"Cosmic Kids Yoga",ages:[2],cats:["make","stories"],list:"UU5uIZ2KOZZeQDQo_Gsi_qbQ",pic:"thVkSac5nq4"},
-  {key:"art",name:"Art for Kids Hub",ages:[3],cats:["make"],list:"UU5XMF3Inoi8R9nSI8ChOsdQ",pic:"0ulNTBP-56U"},
-  {key:"scishow",name:"SciShow Kids",ages:[3],cats:["science"],list:"UURFIPG2u1DxKLNuE3y2SjHA",pic:"4VinwOQkHGg"},
-  {key:"peekaboo",name:"Peekaboo Kidz",ages:[3],cats:["science"],list:"UUxlJ45KjG4XVcQ_hd8j227A",pic:"DHvozO_n_b0"},
-  {key:"storyline",name:"Storyline Online",ages:[3],cats:["stories"],list:"UUnBdzaRy-Ky9Vh54XJlFz1Q",pic:"nkIPptWiD8s"},
-  {key:"natgeo",name:"Nat Geo Kids",ages:[3],cats:["animals","science"],list:"UUXVCgDuD_QCkI7gTKU7-tpg",pic:"pdvrTWP2jxM"},
+  {key:"blippi",name:"Blippi",ages:[2],cats:["go","learn"],list:"UU5PYHgAzJ1wLEidB58SK6Xw",pic:"ONLR_u0n6ec",shorts:"NaW5o-_nTjI"},
+  {key:"cosmic",name:"Cosmic Kids Yoga",ages:[2],cats:["make","stories"],list:"UU5uIZ2KOZZeQDQo_Gsi_qbQ",pic:"thVkSac5nq4",shorts:"thVkSac5nq4"},
+  {key:"art",name:"Art for Kids Hub",ages:[3],cats:["make"],list:"UU5XMF3Inoi8R9nSI8ChOsdQ",pic:"0ulNTBP-56U",shorts:"TAqTGzvQ59s"},
+  {key:"scishow",name:"SciShow Kids",ages:[3],cats:["science"],list:"UURFIPG2u1DxKLNuE3y2SjHA",pic:"4VinwOQkHGg",shorts:"GJuO4MzYrtI"},
+  {key:"peekaboo",name:"Peekaboo Kidz",ages:[3],cats:["science"],list:"UUxlJ45KjG4XVcQ_hd8j227A",pic:"DHvozO_n_b0",shorts:"iDI2kmJjjAQ"},
+  {key:"storyline",name:"Storyline Online",ages:[3],cats:["stories"],list:"UUnBdzaRy-Ky9Vh54XJlFz1Q",pic:"nkIPptWiD8s",shorts:"_vUVLnx7ytM"},
+  {key:"natgeo",name:"Nat Geo Kids",ages:[3],cats:["animals","science"],list:"UUXVCgDuD_QCkI7gTKU7-tpg",pic:"pdvrTWP2jxM",shorts:"pdvrTWP2jxM"},
   {key:"crash",name:"Crash Course Kids",ages:[4],cats:["science"],list:"UUONtPx56PSebXJOxbFv-2jQ",pic:"3WWm929hbTw"},
-  {key:"teded",name:"TED-Ed",ages:[4],cats:["science","stories"],list:"UUsooa4yRKGN_zEE8iknghZA",pic:"Jt-18xu2hGg"},
-  {key:"rober",name:"Mark Rober",ages:[4],cats:["science","make"],list:"UUY1kMZp36IQSyNx_9h4mpCg",pic:"C57hGV_qovw"}
+  {key:"teded",name:"TED-Ed",ages:[4],cats:["science","stories"],list:"UUsooa4yRKGN_zEE8iknghZA",pic:"Jt-18xu2hGg",shorts:"QRA1-6imP3s"},
+  {key:"rober",name:"Mark Rober",ages:[4],cats:["science","make"],list:"UUY1kMZp36IQSyNx_9h4mpCg",pic:"C57hGV_qovw",shorts:"C57hGV_qovw"}
 ];
 
 /* ------------------------------------------------------------------
@@ -310,7 +313,7 @@ $('wprev').innerHTML=L;$('wnext').innerHTML=R;$('sprev').innerHTML=U;$('snext').
 
 /* list saved on this device */
 const KEY='khidki.v1';const AGES={1:'1 to 3',2:'3 to 5',3:'5 to 8',4:'8 and up'};let mine={added:[],off:[],age:1};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.added)&&Array.isArray(s.off))mine={...s,age:AGES[s.age]?+s.age:1}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.added)&&Array.isArray(s.off))mine={...s,age:AGES[s.age]?+s.age:1,brk:+s.brk||0}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mine));return true}catch(e){return false}};
 const all=()=>[...mine.added,...VIDEOS.filter(v=>!mine.added.some(a=>a.id===v.id))];
 const fits=x=>(x.ages||[1]).includes(mine.age);
@@ -326,25 +329,29 @@ function shown(from=live()){
   const words=norm($('q').value).split(/\s+/).filter(Boolean);
   return from.filter(v=>(cat==='all'||v.cats.includes(cat))&&words.every(w=>norm([v.name,v.by||'',...v.cats.map(c=>c+' '+(CATS[c]?.n||''))].join(' ')).includes(w)));
 }
+let rank={};
+const reshuffle=()=>{rank={}},mix=l=>[...l].sort((a,b)=>(rank[a.key||a.id]??=Math.random())-(rank[b.key||b.id]??=Math.random()));
+const face=c=>mine.faces?.[c.key]||c.shorts,reel=c=>`<button class="w" data-reel="${c.key}">${pane({id:face(c),cats:c.cats})}<span class="sill" style="display:block"></span><b>${esc(c.name)}</b></button>`;
 const door=c=>`<button class="w" data-ch="${c.key}">${pane({id:c.pic,cats:c.cats})}<span class="sill" style="display:block"></span><b>${esc(c.name)}</b></button>`;
 function draw(){
   const ch=doors(),has=k=>k==='all'||[...ch,...live()].some(x=>x.cats.includes(k));if(!has(cat))cat='all';
   $('cats').innerHTML=Object.entries(CATS).filter(([k])=>has(k)).map(([k,c])=>`<button data-c="${k}" aria-pressed="${k===cat}"><i style="--c:${c.c}">${c.a}</i>${c.n}</button>`).join('');
-  const list=shown(),sh=list.filter(v=>v.short),lo=list.filter(v=>!v.short),plain=cat==='all'&&!$('q').value.trim();
-  const pick=plain&&lo.length?lo[new Date().getDate()%lo.length]:null;
+  const list=mix(shown()),sh=list.filter(v=>v.short),lo=list.filter(v=>!v.short),plain=cat==='all'&&!$('q').value.trim();
+  const pick=plain&&lo.length?lo[0]:null;
   $('top').innerHTML=pick?`<div class="hero"><span class="shut"></span><button data-id="${esc(pick.id)}" aria-label="Play ${esc(pick.name)}">${pane(pick,1)}</button><span class="shut"></span></div><div class="sill"></div><h1>${esc(pick.name)}</h1>`:'';
-  $('tall').innerHTML=sh.map(tile).join('');$('grid').innerHTML=lo.filter(v=>v!==pick).map(tile).join('');
-  const dd=shown(ch);$('doors').innerHTML=dd.map(door).join('');$('chansec').hidden=!dd.length;$('agenow').textContent=`Showing ages ${AGES[mine.age]}.`;
-  $('shortsec').hidden=!sh.length;$('longsec').hidden=!$('grid').children.length;$('none').hidden=!!(list.length||dd.length);
+  $('grid').innerHTML=lo.filter(v=>v!==pick).map(tile).join('');
+  const dd=shown(ch),rr=mix(dd.filter(c=>c.shorts));$('tall').innerHTML=rr.map(reel).join('')+sh.map(tile).join('');$('doors').innerHTML=dd.map(door).join('');$('chansec').hidden=!dd.length;$('agenow').textContent=`Showing ages ${AGES[mine.age]}.`;
+  $('shortsec').hidden=!(sh.length+rr.length);$('longsec').hidden=!$('grid').children.length;$('none').hidden=!!(list.length||dd.length);
 }
 $('cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const x=$('cats').scrollLeft;cat=b.dataset.c;draw();$('cats').scrollLeft=x;$('cats').querySelector(`[data-c=${cat}]`).focus({preventScroll:true})};
 $('q').oninput=draw;
-$('home').onclick=()=>{cat='all';$('q').value='';draw();scrollTo(0,0)};
-document.querySelector('main').onclick=e=>{const d=e.target.closest('[data-ch]');if(d){tapped=true;location.hash='c-'+d.dataset.ch;return}const b=e.target.closest('[data-id]');if(!b)return;const v=live().find(x=>x.id===b.dataset.id);tapped=true;location.hash=(v.short?'s-':'w-')+v.id};
-$('swipeall').onclick=()=>{tapped=true;location.hash='s-'+shown().find(v=>v.short).id};
+$('home').onclick=()=>{cat='all';$('q').value='';reshuffle();draw();scrollTo(0,0)};
+let away=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(away&&Date.now()-away>6e5&&!document.body.classList.contains('locked')){reshuffle();draw()}});
+document.querySelector('main').onclick=e=>{const d=e.target.closest('[data-ch]');if(d){tapped=true;location.hash='c-'+d.dataset.ch;return}const l=e.target.closest('[data-reel]');if(l){tapped=true;location.hash='s-'+l.dataset.reel;return}const b=e.target.closest('[data-id]');if(!b)return;const v=live().find(x=>x.id===b.dataset.id);tapped=true;location.hash=(v.short?'s-':'w-')+v.id};
+$('swipeall').onclick=()=>{tapped=true;const b=$('tall').firstElementChild;location.hash='s-'+(b.dataset.reel||b.dataset.id)};
 
 /* player: one at a time; removed when the video ends, so YouTube's own suggestions do not take over */
-let player=null,tapped=false,api=null,turn=0;
+let fails=0,player=null,tapped=false,api=null,turn=0;
 function loadApi(){
   return api||=new Promise((ok,no)=>{
     if(window.YT?.Player)return ok();
@@ -367,8 +374,8 @@ async function play(box,v,next){
   player=new YT.Player(box.firstChild,{host:'https://www.youtube-nocookie.com',...(v.list?{}:{videoId:v.id}),width:'100%',height:'100%',
     playerVars:{autoplay:1,playsinline:1,rel:0,iv_load_policy:3,origin:location.origin,...(v.list&&!v.at?{listType:'playlist',list:v.list}:{})},
     events:{onReady:e=>{if(v.at&&me===turn)e.target.loadPlaylist({listType:'playlist',list:v.list,index:v.at})},
-            onStateChange:e=>{if(e.data===0&&me===turn){stop();panel(box,'',again,next)}},
-            onError:()=>{if(me===turn){stop();panel(box,'This video cannot play here.',null,next)}}}});
+            onStateChange:e=>{if(e.data===1&&me===turn){v.learn?.(e.target.getPlaylist?.());fails=0}if(e.data===0&&me===turn){stop();panel(box,'',again,next)}},
+            onError:()=>{if(me===turn){stop();if(v.learn&&++fails<6){v.learn(null);return next()}panel(box,'This video cannot play here.',null,next)}}}});
 }
 
 /* watch screen */
@@ -389,22 +396,59 @@ function openChannel(c,at=0){
   tapped?start():poster($('wbox'),v,start);
 }
 
-/* swipe feed: ends when the list ends */
-let feed=[],at=-1,eye=null;
+/* swipe feed: keeps going, mixing each channel's Shorts with the picked ones.
+   A channel's Shorts are its uploads list with UUSH in place of UU. YouTube keeps that list up to date. */
+let feed=[],at=-1,eye=null,more=null;
+const shuffle=l=>{for(let i=l.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}return l},span=(a,b)=>Array.from({length:Math.max(0,b-a)},(_,i)=>a+i);
 const step=n=>{const s=$('feed').children[n];if(s){tapped=true;s.scrollIntoView({behavior:'smooth'})}};
+function mixer(first){
+  const ok=x=>cat==='all'||x.cats.includes(cat),picks=live().filter(x=>x.short&&ok(x)&&x!==first),
+   chans=doors().filter(c=>c.shorts&&(ok(c)||c===first)).map(c=>({c,len:10,ids:null,bad:0,todo:c===first?[0,...shuffle(span(1,10))]:shuffle(span(0,10))}));
+  let pq=shuffle([...picks]),round=[];
+  const from=h=>{
+    if(!h.todo.length)h.todo=shuffle(span(0,h.len));
+    const n=h.todo.shift(),it={name:h.c.name,cats:h.c.cats,list:'UUSH'+h.c.list.slice(2),at:n,get id(){return h.ids?.[n]||h.c.shorts}};
+    it.learn=ids=>{
+      if(!ids){h.bad++;return}
+      if(h.ids||!ids.length)return;
+      h.ids=ids;const top=Math.min(ids.length,60);h.todo=h.todo.filter(x=>x<top).concat(shuffle(span(h.len,top)));h.len=top;
+      mine.faces={...mine.faces,[h.c.key]:ids[0]};save();
+    };
+    return it;
+  };
+  let start=first;
+  return ()=>{
+    if(start){const f=start;start=null;return f.key?from(chans.find(h=>h.c===f)):f}
+    if(!round.length){
+      round=shuffle(chans.filter(h=>h.bad<3)).map(h=>()=>from(h));
+      const n=Math.max(1,Math.ceil(round.length/3));
+      for(let i=0;i<n&&picks.length;i++){if(!pq.length)pq=shuffle([...picks]);const p=pq.shift();round.splice(Math.random()*(round.length+1)|0,0,()=>p)}
+    }
+    return round.length?round.shift()():(first.key?null:first);
+  };
+}
+function grow(n){
+  for(;n>0;n--){
+    if(mine.brk&&feed.length>=mine.brk){
+      if(!$('feed').querySelector('[data-rest]')){$('feed').insertAdjacentHTML('beforeend',`<div class="slide" data-rest><div class="box"><div class="end"><p style="font-size:30px;line-height:1.1">Time for a break!</p><div><button class="round" aria-label="Back home">${HOUSE}</button></div></div></div></div>`);const l=$('feed').lastElementChild;l.querySelector('button').onclick=goHome;eye.observe(l)}
+      return;
+    }
+    const x=more();if(!x)return;
+    const i=feed.push(x)-1;$('feed').insertAdjacentHTML('beforeend','<div class="slide"><div class="box"></div></div>');
+    const l=$('feed').lastElementChild;poster(l.firstChild,x,()=>play(l.firstChild,x,()=>step(i+1)));eye.observe(l);
+  }
+}
 function openSwipe(v){
-  feed=live().filter(x=>x.short&&(cat==='all'||x.cats.includes(cat)||x.id===v.id));at=-1;
-  $('feed').innerHTML=feed.map(()=>'<div class="slide"><div class="box"></div></div>').join('')+`<div class="slide"><div class="box"><div class="end"><p style="font-size:30px;line-height:1.1">All done!</p><div><button class="round" aria-label="Back home">${HOUSE}</button></div></div></div></div>`;
-  const s=[...$('feed').children];s.at(-1).querySelector('button').onclick=goHome;
-  feed.forEach((x,i)=>poster(s[i].firstChild,x,()=>play(s[i].firstChild,x,()=>step(i+1))));
-  eye?.disconnect();eye=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)arrive(s.indexOf(e.target))},{root:$('feed'),threshold:.6});
-  s[feed.findIndex(x=>x.id===v.id)].scrollIntoView({behavior:'instant'});s.forEach(x=>eye.observe(x));
+  feed=[];at=-1;fails=0;more=mixer(v);$('feed').innerHTML='';$('feed').scrollTop=0;
+  eye?.disconnect();eye=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)arrive([...$('feed').children].indexOf(e.target))},{root:$('feed'),threshold:.6});
+  grow(5);
 }
 function arrive(i){
-  if(i===at)return;const s=$('feed').children,old=feed[at];stop();
+  if(i===at||i<0)return;const s=$('feed').children,old=feed[at];stop();
   if(old){const o=at,b=s[o].firstChild;poster(b,old,()=>play(b,old,()=>step(o+1)))}
-  at=i;$('st').textContent=feed[i]?.name||'';$('sprev').disabled=i<1;$('snext').disabled=i>=feed.length;
-  if(feed[i]&&tapped)play(s[i].firstChild,feed[i],()=>step(i+1));
+  at=i;if(i>feed.length-4)grow(5);
+  const x=feed[i];$('st').textContent=x?.name||'';$('sprev').disabled=i<1;$('snext').disabled=i>=s.length-1;
+  if(x&&tapped)play(s[i].firstChild,x,()=>step(i+1));
 }
 $('sprev').onclick=()=>step(at-1);$('snext').onclick=()=>step(at+1);
 
@@ -414,12 +458,12 @@ function goHome(){if(opened)history.back();else{history.replaceState(null,'',loc
 function route(){
   stop();eye?.disconnect();$('wbox').innerHTML='';$('feed').innerHTML='';
   const h=location.hash.slice(1),id=h.slice(2),v=live().find(x=>x.id===id),was=document.body.classList.contains('locked');
-  const c=h.startsWith('c-')&&doors().find(x=>x.key===id),w=c||h.startsWith('w-')&&v,s=h.startsWith('s-')&&v,a=h==='grown-ups'||h.startsWith('list-');gift=h.startsWith('list-')?unpack(h.slice(5)):null;
+  const c=h.startsWith('c-')&&doors().find(x=>x.key===id),w=c||h.startsWith('w-')&&v,s=h.startsWith('s-')&&(doors().find(x=>x.shorts&&x.key===id)||v),a=h==='grown-ups'||h.startsWith('list-');gift=h.startsWith('list-')?unpack(h.slice(5)):null;
   $('watch').hidden=!w;$('swipe').hidden=!s;$('adult').hidden=!a;
   document.body.classList.toggle('locked',!!(w||s||a));
   if(!was&&(w||s||a)&&booted)opened=true;
   if(!(w||s||a)){opened=false;draw()}
-  if(c)openChannel(c);else if(w)openWatch(v);if(s)openSwipe(v);if(a)lock();
+  if(c)openChannel(c);else if(w)openWatch(v);if(s)openSwipe(s);if(a)lock();
   if(w||s||a)$(w?'watch':s?'swipe':'adult').querySelector('[data-back]').focus({preventScroll:true});
 }
 addEventListener('hashchange',route);
@@ -447,7 +491,7 @@ function showGift(){
   $('offertext').textContent=`${n===1?'1 added video':n+' added videos'}, ${gift.off.length} hidden, set to ages ${AGES[gift.age]}.`;
   $('offerrows').innerHTML=gift.added.map(v=>`<div class="row"><span>${esc(v.name)}</span><a href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener">Check</a></div>`).join('');
 }
-$('take').onclick=()=>{mine={added:[...gift.added,...mine.added.filter(v=>!gift.added.some(g=>g.id===v.id))],off:[...new Set([...mine.off.filter(x=>!gift.added.some(g=>g.id===x)),...gift.off])],age:gift.age};save();cat='all';goHome()};
+$('take').onclick=()=>{mine={...mine,added:[...gift.added,...mine.added.filter(v=>!gift.added.some(g=>g.id===v.id))],off:[...new Set([...mine.off.filter(x=>!gift.added.some(g=>g.id===x)),...gift.off])],age:gift.age};save();cat='all';goHome()};
 $('leave').onclick=goHome;
 
 /* grown-ups: the sum keeps small children out; it is not a password */
@@ -458,7 +502,8 @@ $('ask').onsubmit=e=>{e.preventDefault();if(+$('ans').value===sum){$('ask').hidd
 $('acats').insertAdjacentHTML('beforeend',Object.entries(CATS).slice(1).map(([k,c])=>`<label><input type="checkbox" value="${k}">${c.n}</label>`).join(''));
 $('aages').insertAdjacentHTML('beforeend',Object.entries(AGES).map(([k,n])=>`<label><input type="checkbox" value="${k}">${n}</label>`).join(''));
 $('ages').insertAdjacentHTML('beforeend',Object.entries(AGES).map(([k,n])=>`<label><input type="radio" name="age" value="${k}">${n}</label>`).join(''));
-const ages=()=>{$('ages').querySelector(`[value="${mine.age}"]`).checked=true;$('aages').querySelectorAll('input').forEach(x=>x.checked=+x.value===mine.age)};
+$('brk').onchange=e=>{mine.brk=+e.target.value;save()};
+const ages=()=>{($('brk').querySelector(`[value="${mine.brk||0}"]`)||$('brk').querySelector('input')).checked=true;$('ages').querySelector(`[value="${mine.age}"]`).checked=true;$('aages').querySelectorAll('input').forEach(x=>x.checked=+x.value===mine.age)};
 $('ages').onchange=e=>{mine.age=+e.target.value;cat='all';$('q').value='';save();ages()};
 const vid=s=>{try{const u=new URL(s.trim()),h=u.hostname.replace(/^(www|m|music)\./,'');const id=h==='youtu.be'?u.pathname.slice(1):h==='youtube.com'?(u.searchParams.get('v')||u.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/)?.[1]):'';return /^[\w-]{11}$/.test(id)?id:null}catch(e){return null}};
 $('alink').oninput=()=>{if(/\/shorts\//.test($('alink').value))$('ashort').checked=true};

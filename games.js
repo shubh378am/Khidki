@@ -57,13 +57,13 @@ const fx=(()=>{let cv,g,all=[],raf=0,last=0;
 /* the big cheer: confetti, clapping, bells, and a word that jumps in */
 const YAY=['Yay!','Wow!','Well done!','Super!','Shabash!','Hooray!'];let lastYay='';
 function party(line,hindi,cols){const w=pickN(YAY.filter(x=>x!==lastYay),1)[0];lastYay=w;document.querySelector('.g-yay')?.remove();const e=document.createElement('p');e.className='g-yay';e.textContent=w;e.role='status';document.getElementById('game').append(e);setTimeout(()=>e.remove(),2100);
-  fx.rain(130,cols);cheer();clap();say(`${w} ${line||''}`,hindi)}
+  fx.rain(130,cols);cheer();clap();say(`${w} ${line||''}`,hindi,true)}
 /* five stars, then a bigger party with a happy animal */
 const stars=(box,T)=>{let n=0;return {
   html:()=>`<div class="g-stars" role="img" aria-label="${n} of 5 stars">${[0,1,2,3,4].map(i=>`<i class="${i<n?'on':''}">${svg(SHAPES.star.replace('/>',' fill="currentColor"/>'))}</i>`).join('')}</div>`,
   add(next){n++;const i=box.querySelectorAll('.g-stars i')[n-1];if(i){i.classList.add('on','new');T.in(()=>fx.from(i,{n:14,cols:['#FFD23D','#fff'],v:260,s:11}),250)}
     if(n<5)return T.in(next,2300);
-    T.in(()=>{n=0;const a=pickN(Object.keys(ANIMALS),1)[0],[en]=ANIMALS[a];box.innerHTML=`<div class="g-prize">${pic(a)}</div><p class="g-big">Five stars!</p>`;fx.rain(200);cheer();clap(22);say(`Five stars! The ${en.toLowerCase()} is so happy!`);T.in(()=>fx.rain(120),1500);T.in(next,4400)},2000)}}};
+    T.in(()=>{n=0;const a=pickN(Object.keys(ANIMALS),1)[0],[en]=ANIMALS[a];box.innerHTML=`<div class="g-prize">${pic(a)}</div><p class="g-big">Five stars!</p>`;fx.rain(200);cheer();clap(22);say(`Five stars! The ${en.toLowerCase()} is so happy!`,'',true);T.in(()=>fx.rain(120),1500);T.in(next,4400)},2000)}}};
 /* pick something up and carry it: drop(el,x,y) says true to keep it; a plain tap calls tap(el) */
 const carry=(box,sel,drop,tap)=>{let c=null;
   box.onpointerdown=e=>{const el=e.target.closest(sel);if(!el||c)return;e.preventDefault();c={el,id:e.pointerId,x:e.clientX,y:e.clientY,m:0};try{el.setPointerCapture(e.pointerId)}catch(x){}el.classList.add('held')};
@@ -72,8 +72,15 @@ const carry=(box,sel,drop,tap)=>{let c=null;
   box.onpointerup=box.onpointercancel=end;
   return()=>{box.onpointerdown=box.onpointermove=box.onpointerup=box.onpointercancel=box.onclick=null}};
 const over=(el,x,y,p=0)=>{const q=el.getBoundingClientRect();return x>q.left-p&&x<q.right+p&&y>q.top-p&&y<q.bottom+p};
-function say(text,hindi){const sy=window.speechSynthesis;if(!sy)return;sy.cancel();const go=(t,l)=>{const u=new SpeechSynthesisUtterance(t);u.lang=l;u.rate=.85;sy.speak(u)};
-  go(text,'en-IN');if(hindi&&sy.getVoices().some(v=>/^hi/i.test(v.lang)))go(hindi,'hi-IN')}
+/* a lively woman's voice: the best one this device has. iPads use a man for Indian English, so names are checked, not just the language */
+const LADY={en:['neerja','isha','veena','sangeeta','heera','google uk english female','ava','samantha','allison','susan','zoe','jenny','aria','karen','serena','kate','moira','tessa','fiona','victoria','zira','hazel','google us english','female'],hi:['swara','lekha','kiyara','kalpana','google हिन्दी','female']};
+const MAN=/rishi|daniel|fred|alex|aaron|arthur|gordon|albert|ralph|junior|madhur|hemant|neel|ravi|prabhat|david|mark|guy|\bmale/i;
+const lady=l=>{const all=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().replace('_','-').startsWith(l)),nm=v=>v.name.toLowerCase();let best=null,top=-1;
+  for(const v of all){const i=LADY[l].findIndex(n=>new RegExp('(^|[^a-z])'+n).test(nm(v)));if(i<0||MAN.test(v.name))continue;const p=100-i+(/premium|natural|enhanced/i.test(v.name+v.voiceURI)?60:0);if(p>top){top=p;best=v}}
+  return best||all.find(v=>!MAN.test(v.name))||null};
+if(window.speechSynthesis)speechSynthesis.getVoices(); // asks the device to load its list early
+function say(text,hindi,joy){const sy=window.speechSynthesis;if(!sy)return;sy.cancel();const go=(t,l,v)=>{const u=new SpeechSynthesisUtterance(t);if(v)u.voice=v;u.lang=v?v.lang:l;u.rate=joy?1.02:.94;u.pitch=joy?1.45:1.25;sy.speak(u)};
+  go(text,'en-IN',lady('en'));const h=hindi&&lady('hi');if(h)go(hindi,'hi-IN',h)}
 const wiggle=b=>{soft();b.classList.remove('no');void b.offsetWidth;b.classList.add('no')};
 /* timers that end with the game */
 const clock=()=>{const t=new Set();return {in:(f,ms)=>{const i=setTimeout(()=>{t.delete(i);f()},ms);t.add(i)},stop(){t.forEach(clearTimeout);t.clear()}}};
@@ -91,7 +98,7 @@ const peek={key:'peek',name:'Who is there?',ages:[1,2],c:'#BFE6F2',art:pic('cow'
   const deal=()=>{if(queue.length<9)queue=[...queue,...shuffle(Object.keys(ANIMALS).filter(a=>!queue.includes(a)))];
     box.innerHTML=`<div class="g-grid g-peek">${queue.splice(0,9).map(a=>`<button class="g-win" data-a="${a}" aria-label="A closed window"><span class="g-in">${pic(a)}</span><i></i><i></i></button>`).join('')}</div><p class="g-say" role="status">Tap a window</p>`};
   box.onclick=e=>{const b=e.target.closest('.g-win');if(!b)return;const [en,hi,hello]=ANIMALS[b.dataset.a],fresh=!b.classList.contains('open');
-    b.classList.add('open');b.ariaLabel=en;box.querySelector('.g-say').textContent=`${en}  ${hi}`;say(`${en}! ${hello}`,hi);
+    b.classList.add('open');b.ariaLabel=en;box.querySelector('.g-say').textContent=`${en}  ${hi}`;say(`${en}! ${hello}`,hi,true);
     if(fresh){puff(700,{t:.12,v:.3});bell(NOTES[rnd(2,7)],.05);T.in(()=>fx.from(b,{n:20,v:340}),220)}else giggle();
     const im=b.querySelector('.g-in');im.classList.remove('boing');void im.offsetWidth;im.classList.add('boing');
     if(fresh&&!box.querySelector('.g-win:not(.open)'))T.in(()=>{party('You found all the animals!');T.in(deal,4200)},2800)};

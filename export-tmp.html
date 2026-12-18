@@ -1,0 +1,7 @@
+<!DOCTYPE html><meta charset="utf-8"><title>export</title><body style="margin:0;background:#fff"><canvas id="c" width="1280" height="880" style="display:block"></canvas><script>
+(async()=>{const l=JSON.parse(localStorage.getItem('khidki.lib')),t=JSON.parse(localStorage.getItem('khidki.titles')||'{}'),p=+(location.search.slice(3)||0);
+const f=(o,n)=>Object.entries(o).map(([k,x])=>k+' '+x.ids.slice(0,n).join(' ')).join('\n');
+const z=new Uint8Array(await new Response(new Blob([f(l.v,60)+'\n\n'+f(l.s,40)]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+const N=8800-8,part=z.slice(p*N,p*N+N),b=new Uint8Array(8800);new DataView(b.buffer).setUint32(0,z.length);new DataView(b.buffer).setUint32(4,p);b.set(part,8);
+const g=document.getElementById('c').getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1280,880);g.fillStyle='#000';
+for(let i=0;i<70400;i++)if(b[i>>3]>>(7-i%8)&1)g.fillRect(i%320*4,(i/320|0)*4,4,4);document.title='bytes '+z.length+' titles '+Object.keys(t).length;})()</script>

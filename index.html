@@ -212,7 +212,6 @@ footer p{max-width:54ch;font-size:15px}
     <p style="margin:8px 0 12px">Asks YouTube for the latest videos and Shorts from every channel. It takes a minute or two.</p>
     <button class="btn" id="hunt" type="button">Find new videos</button><p id="huntmsg" class="msg" role="status"></p>
     <div id="huntbox" style="width:320px;max-width:100%;height:200px;position:relative;margin-bottom:12px" hidden></div>
-    <textarea id="huntout" aria-label="Video lists" readonly hidden style="width:100%;height:120px"></textarea>
     <div class="hd" style="margin-top:16px"><h2>Your list</h2><button class="btn alt" id="copy">Copy list</button></div>
     <p id="copymsg" class="msg" role="status"></p>
     <p style="margin-bottom:14px">Changes are saved on this device only. To update every device, copy the list, paste it over the CHANNELS and VIDEOS lists in index.html, and upload the file again.</p>
@@ -676,16 +675,17 @@ $('hunt').onclick=async()=>{
     for(const [i,[k,c,list]] of jobs.entries()){
       if($('adult').hidden)break;
       say(`${c.name}, ${i+1} of ${jobs.length}`);
-      const ids=await new Promise(ok=>{
+      if(isFresh(k,c)){got+=lib[k][c.key].ids.length;continue}
+      /* a refused first video can hold the list back, so try again from further down */
+      const ask=index=>new Promise(ok=>{
         box.innerHTML='<div></div>';let p,n=0;const done=x=>{clearInterval(t);try{p.destroy()}catch(e){}ok(x)};
-        const t=setInterval(()=>{const l=p?.getPlaylist?.();if(l?.length)done(l);else if(++n>40)done(null)},150);
-        p=new YT.Player(box.firstChild,{host:'https://www.youtube-nocookie.com',width:'100%',height:'200',playerVars:{listType:'playlist',list,mute:1,playsinline:1,rel:0,origin:location.origin}});
+        const t=setInterval(()=>{const l=p?.getPlaylist?.();if(l?.length)done(l);else if(++n>(index?24:32))done(null)},150);
+        p=new YT.Player(box.firstChild,{host:'https://www.youtube-nocookie.com',width:'100%',height:'200',playerVars:{listType:'playlist',list,...(index?{index}:{}),mute:1,playsinline:1,rel:0,origin:location.origin}});
       });
+      let ids=null;for(const n of [0,1,3,6,10]){ids=await ask(n);if(ids||$('adult').hidden)break}
       if(ids){keep(k,c,ids);got+=ids.length}else miss.push(c.name);
     }
     say(`Found ${got} videos and Shorts.${miss.length?' No answer for: '+[...new Set(miss)].join(', ')+'.':''}`);
-    const cutTo=(o,n)=>Object.fromEntries(Object.entries(o).map(([k,x])=>[k,x.ids.slice(0,n).join(' ')]));
-    $('huntout').hidden=false;$('huntout').value=JSON.stringify({v:cutTo(lib.v,40),s:cutTo(lib.s,30)});
   }catch(e){say('YouTube did not load. Check the internet, then try again.')}
   box.hidden=true;box.innerHTML='';hunting=false;
 };

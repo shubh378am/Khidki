@@ -103,13 +103,18 @@ footer p{max-width:54ch;font-size:15px}
 .stage{flex:1;display:grid;place-items:center;padding:0 12px 12px;min-height:0}
 .box{position:relative;background:#000;overflow:hidden;display:block}
 .stage .box{width:min(100%,calc((100dvh - 190px)*16/9));aspect-ratio:16/9}
-.box iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.tv{position:absolute;inset:0;z-index:1;background:#000;overflow:hidden}
+.tv iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.tv.off{opacity:0;pointer-events:none}
+.cover{position:absolute;inset:0}
 .box .pane{position:absolute;inset:0;height:100%}
 .ctl{display:flex;justify-content:center;gap:22px;padding:8px 14px calc(18px + env(safe-area-inset-bottom));flex:none}
+.ctl{align-items:center}.sound{background:#fff;color:var(--ink);min-height:56px;border-radius:28px;font-size:18px}.sound svg{width:26px!important}
 .ctl .round{width:72px;height:72px}.ctl svg{width:38px}
 .end{position:absolute;inset:0;background:var(--teal);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;text-align:center;font-weight:700;font-size:18px}
 .end div{display:flex;gap:20px}.end .round{width:84px;height:84px}.end .round svg{width:44px}
-.feed{flex:1;overflow-y:auto;scroll-snap-type:y mandatory;min-height:0;scrollbar-width:none;overscroll-behavior:contain}
+.feed .tv{inset:auto;border-radius:18px}
+.feed{position:relative;flex:1;overflow-y:auto;scroll-snap-type:y mandatory;min-height:0;scrollbar-width:none;overscroll-behavior:contain}
 .feed::-webkit-scrollbar{display:none}
 .slide{height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;place-items:center;padding:0 12px}
 .slide .box{height:100%;max-width:100%;aspect-ratio:9/16;border-radius:18px;container-type:size}
@@ -157,14 +162,14 @@ footer p{max-width:54ch;font-size:15px}
 
 <div class="full" id="watch" role="dialog" aria-modal="true" aria-label="Video" hidden>
   <div class="bar"><button class="round" data-back aria-label="Back home"></button><h2 id="wt"></h2></div>
-  <div class="stage"><div class="box" id="wbox"></div></div>
-  <div class="ctl"><button class="round" id="wprev" aria-label="Previous video"></button><button class="round" id="wnext" aria-label="Next video"></button></div>
+  <div class="stage"><div class="box"><div class="cover" id="wbox"></div><div class="tv off" id="wtv"></div></div></div>
+  <div class="ctl"><button class="round" id="wprev" aria-label="Previous video"></button><button class="round" id="wnext" aria-label="Next video"></button><button class="btn sound" data-sound hidden></button></div>
 </div>
 
 <div class="full" id="swipe" role="dialog" aria-modal="true" aria-label="Swipe and watch" hidden>
   <div class="bar"><button class="round" data-back aria-label="Back home"></button><h2 id="st"></h2></div>
-  <div class="feed" id="feed" tabindex="0"></div>
-  <div class="ctl"><button class="round" id="sprev" aria-label="Previous"></button><button class="round" id="snext" aria-label="Next"></button></div>
+  <div class="feed" id="feed" tabindex="0"><div class="tv off" id="stv"></div></div>
+  <div class="ctl"><button class="round" id="sprev" aria-label="Previous"></button><button class="round" id="snext" aria-label="Next"></button><button class="btn sound" data-sound hidden></button></div>
 </div>
 
 <div class="full" id="adult" role="dialog" aria-modal="true" aria-label="Grown-ups" hidden><div class="in">
@@ -351,11 +356,12 @@ $('cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const x=
 $('q').oninput=draw;
 $('home').onclick=()=>{cat='all';$('q').value='';reshuffle();draw();scrollTo(0,0)};
 let away=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(away&&Date.now()-away>6e5&&!document.body.classList.contains('locked')){reshuffle();draw()}});
-document.querySelector('main').onclick=e=>{const d=e.target.closest('[data-ch]');if(d){tapped=true;location.hash='c-'+d.dataset.ch;return}const l=e.target.closest('[data-reel]');if(l){tapped=true;location.hash='s-'+l.dataset.reel;return}const b=e.target.closest('[data-id]');if(!b)return;const v=live().find(x=>x.id===b.dataset.id);tapped=true;location.hash=(v.short?'s-':'w-')+v.id};
-$('swipeall').onclick=()=>{tapped=true;const b=$('tall').firstElementChild;location.hash='s-'+(b.dataset.reel||b.dataset.id)};
+document.querySelector('main').onclick=e=>{const d=e.target.closest('[data-ch]');if(d){location.hash='c-'+d.dataset.ch;return}const l=e.target.closest('[data-reel]');if(l){location.hash='s-'+l.dataset.reel;return}const b=e.target.closest('[data-id]');if(!b)return;const v=live().find(x=>x.id===b.dataset.id);location.hash=(v.short?'s-':'w-')+v.id};
+$('swipeall').onclick=()=>{const b=$('tall').firstElementChild;location.hash='s-'+(b.dataset.reel||b.dataset.id)};
 
-/* player: one at a time; removed when the video ends, so YouTube's own suggestions do not take over */
-let fails=0,player=null,tapped=false,api=null,turn=0;
+/* player: each screen keeps ONE YouTube player and loads the next video into it. Phones and iPads
+   let a player that has already been allowed to play with sound carry on; a new one is blocked. */
+let fails=0,api=null,turn=0;
 function loadApi(){
   return api||=new Promise((ok,no)=>{
     if(window.YT?.Player)return ok();
@@ -363,48 +369,92 @@ function loadApi(){
     const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{api=null;s.remove();no()};document.head.append(s);
   });
 }
-function stop(){turn++;if(player){try{player.destroy()}catch(e){}player=null}}
-function poster(box,v,start){box.innerHTML=`<button class="pane" aria-label="Play ${esc(v.name)}">${pane(v,1)}</button>`;box.firstChild.firstChild.style.position='absolute';box.firstChild.firstChild.style.height='100%';box.firstChild.onclick=()=>{tapped=true;start()}}
+const decks=['wtv','stv'].map(id=>({el:$(id),p:null,ready:false,v:null,next:null,box:null,me:-1,began:false,seen:null,timers:[]}));
+const [big,small]=decks;
+const hush=d=>{d.timers.forEach(clearTimeout);d.timers=[]},later=(d,f,ms)=>d.timers.push(setTimeout(f,ms));
+function stop(){turn++;for(const d of decks){hush(d);d.v=null;d.el.classList.add('off');if(d.ready)try{d.p.stopVideo()}catch(e){}}}
+function poster(box,v,start){box.innerHTML=`<button class="pane" aria-label="Play ${esc(v.name)}">${pane(v,1)}</button>`;box.firstChild.firstChild.style.position='absolute';box.firstChild.firstChild.style.height='100%';box.firstChild.onclick=start}
 function panel(box,text,again,next){
   box.innerHTML=`<div class="end">${text?`<p>${text}</p>`:''}<div>${again?`<button class="round" data-a aria-label="Watch again">${AGAIN}</button>`:''}${next?`<button class="round" data-n aria-label="Next video">${R}</button>`:`<button class="round" data-h aria-label="Back home">${HOUSE}</button>`}</div></div>`;
   box.querySelector('[data-a]')?.addEventListener('click',again);box.querySelector('[data-n]')?.addEventListener('click',next);box.querySelector('[data-h]')?.addEventListener('click',goHome);
 }
-async function play(box,v,next){
-  stop();const me=turn,again=()=>play(box,v,next);
+async function play(d,box,v,next){
+  stop();const me=d.me=turn;Object.assign(d,{v,next,box,began:false,t:Date.now()});
   if(location.protocol==='file:')return panel(box,'Videos will play once this site is on a web address.',null,next);
-  box.innerHTML='<div></div>';
-  try{await loadApi()}catch(e){if(me===turn)panel(box,'YouTube did not load. Check the internet, then try again.',again,next);return}
+  try{await loadApi()}catch(e){if(me===turn)panel(box,'YouTube did not load. Check the internet, then try again.',()=>play(d,box,v,next),next);return}
   if(me!==turn)return;
-  player=new YT.Player(box.firstChild,{host:'https://www.youtube-nocookie.com',...(v.list?{}:{videoId:v.id}),width:'100%',height:'100%',
-    playerVars:{autoplay:1,playsinline:1,rel:0,iv_load_policy:3,origin:location.origin,...(v.list&&!v.at?{listType:'playlist',list:v.list}:{})},
-    events:{onReady:e=>{if(me===turn)v.learn?.(e.target.getPlaylist?.());if(v.at&&me===turn)e.target.loadPlaylist({listType:'playlist',list:v.list,index:v.at})},
-            onStateChange:e=>{if(me===turn){v.learn?.(e.target.getPlaylist?.());if(e.data===1)fails=0}if(e.data===0&&me===turn){stop();panel(box,'',again,next)}},
-            onError:e=>{if(me===turn){stop();if(!$('swipe').hidden&&e.data>=100&&++fails<6){v.broke?.();return next()}panel(box,`This video would not start. (YouTube code ${+e.data})`,again,next)}}}});
+  if(!d.p)build(d);else if(d.ready)load(d);
 }
+function build(d){
+  const v=d.v,list=v.list,first=d.v;d.ready=false;d.el.innerHTML='<div></div>';
+  d.p=new YT.Player(d.el.firstChild,{host:'https://www.youtube-nocookie.com',...(list?{}:{videoId:v.id}),width:'100%',height:'100%',
+    playerVars:{autoplay:1,playsinline:1,rel:0,iv_load_policy:3,origin:location.origin,...(list&&!v.at?{listType:'playlist',list}:{})},
+    events:{
+      onReady:()=>{d.ready=true;if(!d.v){try{d.p.stopVideo()}catch(e){}return}if(d.v!==first||v.at)load(d);else{learn(d);d.p.playVideo();watchdog(d)}},
+      onStateChange:e=>{
+        if(!d.v||d.me!==turn)return;learn(d);
+        if(e.data===1||e.data===3){d.began=true;reveal(d);if(e.data===1){fails=0;sound()}}
+        if(e.data===0&&Date.now()-d.t>600){const {box,v,next}=d;stop();panel(box,'',()=>play(d,box,v,next),next)}
+      },
+      onAutoplayBlocked:()=>quietly(d),
+      onError:e=>{
+        if(!d.v||d.me!==turn)return;const {box,v,next}=d;stop();
+        if(d===small&&e.data>=100&&++fails<6){v.broke?.();return next()}
+        panel(box,`This video would not start. (YouTube code ${+e.data})`,()=>play(d,box,v,next),next);
+      }}});
+}
+function load(d){
+  const v=d.v,list=v.list;
+  if(list)d.p.loadPlaylist({listType:'playlist',list,index:v.at||0});else d.p.loadVideoById(v.id);
+  watchdog(d);
+}
+const reveal=d=>d.el.classList.remove('off');
+/* a channel's list arrives with its first video; ignore the list left over from the one before */
+function learn(d){
+  if(!d.v?.learn||!d.v.list)return;const ids=d.p.getPlaylist?.();
+  if(ids?.length&&ids[0]!==d.seen){d.seen=ids[0];d.v.learn(ids)}
+}
+function watchdog(d){
+  const me=d.me,ok=()=>me===turn&&d.v;
+  later(d,()=>{if(ok())reveal(d)},900);
+  later(d,()=>{if(ok()&&!d.began)quietly(d)},2500);
+  later(d,()=>{if(ok()&&d.v.learn&&d.v.list&&!d.began){try{d.p.destroy()}catch(e){}hush(d);build(d)}},5500);
+}
+/* if the browser refuses sound, play silently and offer a sound button */
+function quietly(d){if(!d.v||d.me!==turn||!d.ready)return;d.p.mute();d.p.playVideo();sound(true)}
+const SPK=ic('<path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/>');
+const soundBtns=document.querySelectorAll('[data-sound]'),label=(t,on)=>soundBtns.forEach(b=>{b.hidden=!on;b.innerHTML=SPK+t});
+const live1=()=>decks.find(d=>d.v&&d.ready&&d.me===turn);
+let asked=false;
+function sound(force){const d=live1();if(!d)return;const m=force||d.p.isMuted?.();label(asked?'Tap the speaker on the video':'Sound on',!!m);if(!m)asked=false}
+setInterval(()=>{if([...soundBtns].some(b=>!b.hidden))sound()},1000);
+soundBtns.forEach(b=>b.onclick=()=>{const d=live1();if(!d)return;const me=turn;d.p.unMute();d.p.setVolume(100);d.p.playVideo();label('',false);
+  setTimeout(()=>{if(me!==turn||!d.v)return;const st=d.p.getPlayerState();if(st!==1&&st!==3){asked=true;quietly(d)}},1200)});
 
 /* watch screen */
 function openWatch(v){
   const list=live().filter(x=>!x.short&&(cat==='all'||x.cats.includes(cat)||x===v)),i=list.findIndex(x=>x.id===v.id);
-  const go=n=>list[n]?()=>{tapped=true;location.replace('#w-'+list[n].id)}:null;
+  const go=n=>list[n]?()=>{location.replace('#w-'+list[n].id)}:null;
   $('wt').textContent=v.name;$('wprev').disabled=!list[i-1];$('wnext').disabled=!list[i+1];
   $('wprev').onclick=go(i-1);$('wnext').onclick=go(i+1);
-  const start=()=>play($('wbox'),v,go(i+1));
-  tapped?start():poster($('wbox'),v,start);
+  const start=()=>play(big,$('wbox'),v,go(i+1));
+  poster($('wbox'),v,start);start();
 }
 
 /* a channel: one video, then stop and offer the next */
 function openChannel(c,at=0){
   $('wt').textContent=c.name;$('wprev').disabled=!at;$('wnext').disabled=false;
-  const go=n=>()=>{tapped=true;openChannel(c,n)};$('wprev').onclick=go(at-1);$('wnext').onclick=go(at+1);
-  const v={name:c.name,id:c.pic,cats:c.cats,list:c.list,at},start=()=>play($('wbox'),v,go(at+1));
-  tapped?start():poster($('wbox'),v,start);
+  const go=n=>()=>openChannel(c,n);$('wprev').onclick=go(at-1);$('wnext').onclick=go(at+1);
+  const v={name:c.name,id:c.pic,cats:c.cats,list:c.list,at},start=()=>play(big,$('wbox'),v,go(at+1));
+  poster($('wbox'),v,start);start();
 }
 
 /* swipe feed: keeps going, mixing each channel's Shorts with the picked ones.
    A channel's Shorts are its uploads list with UUSH in place of UU. YouTube keeps that list up to date. */
-let feed=[],at=-1,eye=null,more=null;
+let feed=[],at=-1,eye=null,more=null,settle=0;
 const shuffle=l=>{for(let i=l.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}return l},span=(a,b)=>Array.from({length:Math.max(0,b-a)},(_,i)=>a+i);
-const step=n=>{const s=$('feed').children[n];if(s){tapped=true;s.scrollIntoView({behavior:'smooth'})}};
+const slides=()=>$('feed').querySelectorAll('.slide'),noSlides=()=>{slides().forEach(x=>x.remove());small.el.style.top=0};
+const step=n=>{const s=slides()[n];if(s){s.scrollIntoView({behavior:'smooth'})}};
 function mixer(first){
   const ok=x=>cat==='all'||x.cats.includes(cat),picks=live().filter(x=>x.short&&ok(x)&&x!==first),
    order=(ids,from)=>shuffle(span(from,Math.min(10,ids.length))).concat(shuffle(span(10,ids.length))),
@@ -433,7 +483,12 @@ function mixer(first){
     return round.length?round.shift()():(first.key?null:first);
   };
 }
-const paint=i=>{const b=$('feed').children[i].firstChild;poster(b,feed[i],()=>play(b,feed[i],()=>step(i+1)))};
+const start=i=>{place(i);play(small,slides()[i].firstChild,feed[i],()=>step(i+1))};
+const paint=i=>poster(slides()[i].firstChild,feed[i],()=>start(i));
+/* the player sits inside the scroller, on top of the current slide, and moves with it */
+function place(i){const b=slides()[i]?.firstChild;if(!b)return;const f=$('feed'),x=b.getBoundingClientRect(),y=f.getBoundingClientRect();
+  Object.assign(small.el.style,{top:x.top-y.top+f.scrollTop+'px',left:x.left-y.left+'px',width:x.width+'px',height:x.height+'px'})}
+addEventListener('resize',()=>{if(!$('swipe').hidden&&feed[at]){slides()[at].scrollIntoView({behavior:'instant'});place(at)}});
 function grow(n){
   for(;n>0;n--){
     if(mine.brk&&feed.length>=mine.brk){
@@ -446,16 +501,16 @@ function grow(n){
   }
 }
 function openSwipe(v){
-  feed=[];at=-1;fails=0;more=mixer(v);$('feed').innerHTML='';$('feed').scrollTop=0;
-  eye?.disconnect();eye=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)arrive([...$('feed').children].indexOf(e.target))},{root:$('feed'),threshold:.6});
+  feed=[];at=-1;fails=0;more=mixer(v);noSlides();$('feed').scrollTop=0;
+  eye?.disconnect();eye=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)arrive([...slides()].indexOf(e.target))},{root:$('feed'),threshold:.6});
   grow(5);
 }
 function arrive(i){
-  if(i===at||i<0)return;const s=$('feed').children,old=feed[at];stop();
+  if(i===at||i<0)return;const old=feed[at];stop();
   if(old)paint(at);
   at=i;if(i>feed.length-4)grow(5);
-  const x=feed[i];$('st').textContent=x?.name||'';$('sprev').disabled=i<1;$('snext').disabled=i>=s.length-1;
-  if(x&&tapped)play(s[i].firstChild,x,()=>step(i+1));
+  const x=feed[i];$('st').textContent=x?.name||'';$('sprev').disabled=i<1;$('snext').disabled=i>=slides().length-1;
+  clearTimeout(settle);if(x)settle=setTimeout(()=>{if(at===i&&!$('swipe').hidden&&feed[i]===x)start(i)},140);
 }
 $('sprev').onclick=()=>step(at-1);$('snext').onclick=()=>step(at+1);
 
@@ -463,7 +518,7 @@ $('sprev').onclick=()=>step(at-1);$('snext').onclick=()=>step(at+1);
 let opened=false;
 function goHome(){if(opened)history.back();else{history.replaceState(null,'',location.pathname+location.search);route()}}
 function route(){
-  stop();eye?.disconnect();$('wbox').innerHTML='';$('feed').innerHTML='';
+  stop();eye?.disconnect();clearTimeout(settle);$('wbox').innerHTML='';noSlides();label('',false);
   const h=location.hash.slice(1),id=h.slice(2),v=live().find(x=>x.id===id),was=document.body.classList.contains('locked');
   const c=h.startsWith('c-')&&doors().find(x=>x.key===id),w=c||h.startsWith('w-')&&v,s=h.startsWith('s-')&&(doors().find(x=>x.shorts&&x.key===id)||v),a=h==='grown-ups'||h.startsWith('list-');gift=h.startsWith('list-')?unpack(h.slice(5)):null;
   $('watch').hidden=!w;$('swipe').hidden=!s;$('adult').hidden=!a;
@@ -528,6 +583,7 @@ $('copy').onclick=async()=>{const dump=(n,l)=>`const ${n} = [\n`+l.map(v=>'  '+J
   try{await navigator.clipboard.writeText(t);$('copymsg').textContent='Copied.'}catch(e){$('copymsg').textContent='This browser blocked copying.'}};
 
 let booted=false;route();booted=true;
+if(location.protocol!=='file:')setTimeout(()=>loadApi().catch(()=>{}),1500);
 }
 </script>
 </body>

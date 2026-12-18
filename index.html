@@ -88,8 +88,14 @@ footer{background:var(--teal);color:#fff;margin-top:34px}
 footer .in{padding-block:22px 34px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
 footer p{max-width:54ch;font-size:15px}
 
+/* watch page: player on top, more to watch below */
+#watch{overflow-y:auto;display:block}#watch .bar{position:sticky;top:0;z-index:3;background:var(--ink)}
+.more{max-width:1180px;margin:auto;padding:10px 16px 60px}.more .w{color:#fff}.more .grid .w .pane{border-color:var(--teal)}
+.more .w.now .pane{border-color:var(--wall)!important}
+.tail{height:1px}.grid .w b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
 /* channel doors */
-.doors .pane{aspect-ratio:4/3!important;border-radius:80px 80px 0 0!important;border-color:var(--ink)!important}
+.doors .w{flex-basis:156px!important}.doors .pane{aspect-ratio:4/3!important;border-radius:80px 80px 0 0!important;border-color:var(--ink)!important}
 .doors .w b{text-align:center}
 
 /* full screens */
@@ -153,8 +159,8 @@ footer p{max-width:54ch;font-size:15px}
 <main class="in">
   <div id="top"></div>
   <section id="shortsec"><div class="hd"><h2>Shorts</h2><button class="btn" id="swipeall">Swipe and watch</button></div><div class="tall" id="tall"></div></section>
-  <section id="chansec"><h2 style="margin-bottom:12px">Channels</h2><div class="grid doors" id="doors"></div></section>
-  <section id="longsec"><h2 style="margin-bottom:12px" id="longh">Picked videos</h2><div class="grid" id="grid"></div></section>
+  <section id="chansec"><h2 style="margin-bottom:12px">Channels</h2><div class="tall doors" id="doors"></div></section>
+  <section id="longsec"><h2 style="margin-bottom:12px" id="longh">Videos</h2><div class="grid" id="grid"></div><div class="tail" data-for="grid"></div></section>
   <p class="none" id="none" hidden>Nothing here matches. Try a shorter word, or tap a picture above.</p>
 </main>
 
@@ -164,6 +170,7 @@ footer p{max-width:54ch;font-size:15px}
   <div class="bar"><button class="round" data-back aria-label="Back home"></button><h2 id="wt"></h2></div>
   <div class="stage"><div class="box"><div class="cover" id="wbox"></div><div class="tv off" id="wtv"></div></div></div>
   <div class="ctl"><button class="round" id="wprev" aria-label="Previous video"></button><button class="round" id="wnext" aria-label="Next video"></button><button class="btn sound" data-sound hidden></button></div>
+  <div class="more"><div class="grid" id="wall"></div><div class="tail" data-for="wall"></div></div>
 </div>
 
 <div class="full" id="swipe" role="dialog" aria-modal="true" aria-label="Swipe and watch" hidden>
@@ -198,13 +205,22 @@ footer p{max-width:54ch;font-size:15px}
     <h2>Share Khidki</h2>
     <p style="margin:8px 0 12px">The link carries the videos you added, anything you hid, and the age group.</p>
     <div style="margin-bottom:28px"><button class="btn" id="share">Share my list</button><p id="sharemsg" class="msg" role="status" style="overflow-wrap:anywhere"></p></div>
-    <div class="hd"><h2>Your list</h2><button class="btn alt" id="copy">Copy list</button></div>
+    <h2>Recently played</h2>
+    <p style="margin:8px 0 4px">Hide anything you don't want to see again.</p>
+    <div id="recent" style="margin-bottom:28px"></div>
+    <h2>Find new videos</h2>
+    <p style="margin:8px 0 12px">Asks YouTube for the latest videos and Shorts from every channel. It takes a minute or two.</p>
+    <button class="btn" id="hunt" type="button">Find new videos</button><p id="huntmsg" class="msg" role="status"></p>
+    <div id="huntbox" style="width:320px;max-width:100%;height:200px;position:relative;margin-bottom:12px" hidden></div>
+    <textarea id="huntout" aria-label="Video lists" readonly hidden style="width:100%;height:120px"></textarea>
+    <div class="hd" style="margin-top:16px"><h2>Your list</h2><button class="btn alt" id="copy">Copy list</button></div>
     <p id="copymsg" class="msg" role="status"></p>
     <p style="margin-bottom:14px">Changes are saved on this device only. To update every device, copy the list, paste it over the CHANNELS and VIDEOS lists in index.html, and upload the file again.</p>
     <div id="rows"></div>
   </div>
 </div></div>
 
+<script src="seed.js"></script>
 <script>
 /* ------------------------------------------------------------------
    THE CHANNELS. Each opens that channel's own uploads, newest first.
@@ -218,29 +234,42 @@ const CHANNELS = [
   {key:"msrachel",name:"Ms Rachel",ages:[1],cats:["learn","songs"],list:"UUG2CL6EUjG8TVT1Tpl9nJdg",pic:"OUkVaHNzNwY"},
   {key:"supersimple",name:"Super Simple Songs",ages:[1],cats:["songs"],list:"UULsooMJoIpl_7ux2jvdPB-Q",pic:"lGCLpg82QDU",shorts:"iB2JoKjhOGE"},
   {key:"sesame",name:"Sesame Street",ages:[1],cats:["learn","songs"],list:"UUoookXUzPciGrEZEXmh4Jjg",pic:"N3196vEqNC4",shorts:"N3196vEqNC4"},
-  {key:"chuchu",name:"ChuChu TV",ages:[1],cats:["songs"],list:"UUBnZ16ahKA2DZ_T5W0FPUXg",pic:"68Yex6mrTJ0",shorts:"68Yex6mrTJ0"},
-  {key:"infobells",name:"Infobells Hindi",ages:[1],cats:["hindi","songs"],list:"UU1ciY6kR3yj3kaKZ6R7ewAg",pic:"jGn9VoIsM5g",shorts:"fX6urCyCbks"},
+  {key:"chuchu",name:"ChuChu TV",ages:[1,2],cats:["songs"],list:"UUBnZ16ahKA2DZ_T5W0FPUXg",pic:"68Yex6mrTJ0",shorts:"68Yex6mrTJ0"},
+  {key:"infobells",name:"Infobells Hindi",ages:[1,2],cats:["hindi","songs"],list:"UU1ciY6kR3yj3kaKZ6R7ewAg",pic:"jGn9VoIsM5g",shorts:"fX6urCyCbks"},
   {key:"numberblocks",name:"Numberblocks",ages:[2],cats:["learn"],list:"UUPlwvN0w4qFSP1FllALB92w",pic:"o7woavNWOEI",shorts:"2XwZPoBNkyI"},
   {key:"alphablocks",name:"Alphablocks",ages:[2],cats:["learn"],list:"UU_qs3c0ehDvZkbiEbOj6Drg",pic:"rQiYGyV5spA",shorts:"rQiYGyV5spA"},
-  {key:"bluey",name:"Bluey",ages:[2],cats:["stories"],list:"UUVzLLZkDuFGAE2BGdBuBNBg",pic:"FlMuZ8rnqXw",shorts:"J0-fqpEL6No"},
-  {key:"peppa",name:"Peppa Pig",ages:[2],cats:["stories"],list:"UUAOtE1V7Ots4DjM8JLlrYgg",pic:"p8onUMouOwg",shorts:"upczyLXx3gk"},
+  {key:"bluey",name:"Bluey",ages:[2],cats:["stories","toons"],list:"UUVzLLZkDuFGAE2BGdBuBNBg",pic:"FlMuZ8rnqXw",shorts:"J0-fqpEL6No"},
+  {key:"peppa",name:"Peppa Pig",ages:[2],cats:["stories","toons"],list:"UUAOtE1V7Ots4DjM8JLlrYgg",pic:"p8onUMouOwg",shorts:"upczyLXx3gk"},
   {key:"storybots",name:"StoryBots space songs",ages:[2],cats:["songs","science"],list:"PLPphPHIzdSQNZ5eH4InGXlwxvrjIvtaDw",pic:"i235Y2HRksA"},
   {key:"blippi",name:"Blippi",ages:[2],cats:["go","learn"],list:"UU5PYHgAzJ1wLEidB58SK6Xw",pic:"ONLR_u0n6ec",shorts:"NaW5o-_nTjI"},
   {key:"cosmic",name:"Cosmic Kids Yoga",ages:[2],cats:["make","stories"],list:"UU5uIZ2KOZZeQDQo_Gsi_qbQ",pic:"thVkSac5nq4",shorts:"thVkSac5nq4"},
   {key:"art",name:"Art for Kids Hub",ages:[3],cats:["make"],list:"UU5XMF3Inoi8R9nSI8ChOsdQ",pic:"0ulNTBP-56U",shorts:"TAqTGzvQ59s"},
   {key:"scishow",name:"SciShow Kids",ages:[3],cats:["science"],list:"UURFIPG2u1DxKLNuE3y2SjHA",pic:"4VinwOQkHGg",shorts:"GJuO4MzYrtI"},
-  {key:"peekaboo",name:"Peekaboo Kidz",ages:[3],cats:["science"],list:"UUxlJ45KjG4XVcQ_hd8j227A",pic:"DHvozO_n_b0",shorts:"iDI2kmJjjAQ"},
+  {key:"peekaboo",name:"Peekaboo Kidz",ages:[3,4],cats:["science"],list:"UUxlJ45KjG4XVcQ_hd8j227A",pic:"DHvozO_n_b0",shorts:"iDI2kmJjjAQ"},
   {key:"storyline",name:"Storyline Online",ages:[3],cats:["stories"],list:"UUnBdzaRy-Ky9Vh54XJlFz1Q",pic:"nkIPptWiD8s",shorts:"_vUVLnx7ytM"},
   {key:"natgeo",name:"Nat Geo Kids",ages:[3],cats:["animals","science"],list:"UUXVCgDuD_QCkI7gTKU7-tpg",pic:"pdvrTWP2jxM",shorts:"pdvrTWP2jxM"},
   {key:"crash",name:"Crash Course Kids",ages:[4],cats:["science"],list:"UUONtPx56PSebXJOxbFv-2jQ",pic:"3WWm929hbTw"},
   {key:"teded",name:"TED-Ed",ages:[4],cats:["science","stories"],list:"UUsooa4yRKGN_zEE8iknghZA",pic:"Jt-18xu2hGg",shorts:"QRA1-6imP3s"},
-  {key:"rober",name:"Mark Rober",ages:[4],cats:["science","make"],list:"UUY1kMZp36IQSyNx_9h4mpCg",pic:"C57hGV_qovw",shorts:"C57hGV_qovw"}
+  {key:"rober",name:"Mark Rober",ages:[4],cats:["science","make"],list:"UUY1kMZp36IQSyNx_9h4mpCg",pic:"C57hGV_qovw",shorts:"C57hGV_qovw"},
+  {key:"jugnu",name:"Jugnu Kids",ages:[1,2],cats:["hindi","songs"],list:"UUsCe7SNQckiRJ6y563SIupg",pic:"X18sPs3IhvQ",shorts:"QOF4m--3WEU"},
+  {key:"rajshri",name:"Rajshri Kids",ages:[1,2],cats:["hindi","songs"],list:"UUw7XzgDD1N1OiIX7h9N5BtA",pic:"DnnyjwsqIl0",shorts:"2GYR5rFLmio"},
+  {key:"videogyan",name:"Videogyan Rhymes",ages:[1,2],cats:["songs","learn"],list:"UUs0upBDG-dCAxy8_VDPE5XA",pic:"0kM87GPdSI0",shorts:"dFVyXRH8-ko"},
+  {key:"pebbles",name:"Pebbles Kids Learning",ages:[1,2],cats:["learn","songs"],list:"UUc-BG8L5o7yqQjM81yHePnA",pic:"68rgrSPLh6E",shorts:"45AC5t0mhQk"},
+  {key:"appu",name:"Appu Series",ages:[1,2],cats:["songs","learn"],list:"UUs7on9W7SIbyO4f-Pb7lgbg",pic:"mLZVKVEHh_s",shorts:"b_BqTpleLDw"},
+  {key:"bookbox",name:"BookBox",ages:[2,3],cats:["stories","learn"],list:"UUXi30od7Ni_qTEarR2NAtfg",pic:"jby_F6nknMY"},
+  {key:"pratham",name:"Pratham Books StoryWeaver",ages:[2,3],cats:["stories"],list:"UUH9_ahl5Vu8P9tElauPWahg",pic:"VfALp5qVGyI",shorts:"b-kC2SWDDCs"},
+  {key:"ack",name:"Amar Chitra Katha",ages:[2,3],cats:["stories"],list:"UUaymvCOGWUB4kcOh0bXPZZg",pic:"GjLHuvtxgiE",shorts:"yMjy8cIoBU8"},
+  {key:"magicbox",name:"MagicBox English",ages:[2,3],cats:["stories","songs"],list:"UUpbG0QvrvdpBAegtY_ebeEw",pic:"KIkK9MXVLqE",shorts:"cPTaYo-zTlA"},
+  {key:"mocomi",name:"Mocomi Kids",ages:[3,4],cats:["science","learn"],list:"UUFKrbHKFDXN2xeDYKPQ5UiQ",pic:"SucD6wp1yTM"},
+  {key:"arvind",name:"Arvind Gupta Toys",ages:[3,4],cats:["science","make"],list:"UUT7EcU7rC44DiS3RkfZzZMg",pic:"UpsjYK4bky8"},
+  {key:"greengold",name:"Green Gold TV",ages:[3,4],cats:["toons","hindi"],list:"UUiBigY9XM-HaOxUc269ympg",pic:"nKepYh3sjIQ",shorts:"EwFqz47cU9o"},
+  {key:"wowkidz",name:"Wow Kidz",ages:[3,4],cats:["toons","hindi"],list:"UUN8S4CqMRy6tVKVXvs7Bzeg",pic:"fB4chUnWu4A",shorts:"7pmtM9ehKBM"}
 ];
 
 /* ------------------------------------------------------------------
    SINGLE VIDEOS, picked one at a time.
    id     the 11 characters after watch?v= or /shorts/
-   cats   any of: songs animals learn go bed hindi stories science make
+   cats   any of: songs animals learn go bed hindi stories toons science make
    ages   as above; leave out for [1]
    short  true for tall videos, which go in the swipe feed
 ------------------------------------------------------------------- */
@@ -305,6 +334,7 @@ const CATS={
  go:{n:'Go go',c:'#FFB27A',a:sv('<path d="M5 12h30l8 12v11H5z" fill="#D9285F"/><path d="M10 17h8v8h-8zM22 17h8v8h-8z" fill="#fff"/><circle cx="14" cy="36" r="5" fill="#fff"/><circle cx="34" cy="36" r="5" fill="#fff"/>')},
  bed:{n:'Bedtime',c:'#B9AEEB',a:sv('<path d="M32 6a19 19 0 1 0 11 27A17 17 0 0 1 32 6z" fill="#FFE27A"/><path d="m38 10 1.500 3.500 3.500 1.500-3.500 1.500L38 20l-1.500-3.500L33 15l3.500-1.500z" fill="#fff"/>')},
  stories:{n:'Stories',c:'#FFE9A8',a:sv('<path d="M24 12c-5-4-12-5-19-4v29c7-1 14 0 19 4 5-4 12-5 19-4V8c-7-1-14 0-19 4z" fill="#fff"/><path d="M24 12v29M11 16c3 0 5 .5 7 1.500M11 24c3 0 5 .5 7 1.500M37 16c-3 0-5 .5-7 1.500"/>')},
+ toons:{n:'Cartoons',c:'#FFD0A8',a:sv('<path d="m16 5 8 8 8-8"/><rect x="5" y="13" width="38" height="28" rx="5" fill="#4BA9D6"/><rect x="10" y="18" width="22" height="18" rx="3" fill="#fff"/><circle cx="17" cy="25" r="1.6" fill="#2A1A4A"/><circle cx="25" cy="25" r="1.6" fill="#2A1A4A"/><path d="M17 30c2 2 6 2 8 0M37 21v.1M37 28v.1"/>')},
  science:{n:'Science',c:'#A9C8FF',a:sv('<path d="M19 6h10M21 6v13L9 38c-1 3 0 5 3 5h24c3 0 4-2 3-5L27 19V6" fill="#fff"/><path d="M15 30h18l6 9c0 3-1 4-3 4H12c-2 0-3-1-3-4z" fill="#D9285F"/><circle cx="21" cy="37" r="1.500" fill="#fff"/><circle cx="28" cy="35" r="2" fill="#fff"/>')},
  make:{n:'Make',c:'#FFC2E2',a:sv('<path d="M8 40l3-11L33 7l8 8-22 22z" fill="#4BA9D6"/><path d="M8 40l3-11 8 8z" fill="#fff"/><path d="m28 12 8 8"/>')},
  hindi:{n:'हिंदी',c:'#8FD8D2',a:'<svg class="art" viewBox="0 0 48 48" aria-hidden="true"><text x="24" y="37" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="38" fill="#D9285F">अ</text></svg>'}
@@ -328,7 +358,7 @@ const doors=()=>CHANNELS.filter(c=>fits(c)&&!mine.off.includes(c.key));
 /* home */
 let cat='all';
 const pane=(v,big)=>`<span class="pane" style="--c:${CATS[v.cats[0]]?.c||'#BFE6F2'}">${(CATS[v.cats[0]]||CATS.all).a}<img src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">${big?PLAY:''}</span>`;
-const tile=v=>`<button class="w" data-id="${esc(v.id)}">${pane(v)}<span class="sill" style="display:block"></span><b>${esc(v.name)}</b>${v.short?'':`<small>${esc(v.by||'')}</small>`}</button>`;
+const tile=(v,now)=>`<button class="w${now?' now':''}" data-id="${esc(v.id)}"${v.ch?` data-from="${v.ch}"`:''}>${pane(v)}<span class="sill" style="display:block"></span><b>${esc(v.name)}</b>${v.short?'':`<small>${esc(v.by||'')}</small>`}</button>`;
 const norm=s=>s.toLowerCase().normalize('NFC');
 function shown(from=live()){
   const words=norm($('q').value).split(/\s+/).filter(Boolean);
@@ -336,27 +366,65 @@ function shown(from=live()){
 }
 let rank={};
 const reshuffle=()=>{rank={}},mix=l=>[...l].sort((a,b)=>(rank[a.key||a.id]??=Math.random())-(rank[b.key||b.id]??=Math.random()));
-/* each channel's Shorts, remembered for 6 hours so a new visit asks YouTube again */
-let reels={};try{reels=JSON.parse(localStorage.getItem('khidki.reels'))||{}}catch(e){}
-const reelIds=c=>{const x=reels[c.key];return x&&Date.now()-x.t<216e5&&Array.isArray(x.ids)&&x.ids.length?x.ids:null};
-const keepReels=(c,ids)=>{reels[c.key]={t:Date.now(),ids:ids.slice(0,60)};try{localStorage.setItem('khidki.reels',JSON.stringify(reels))}catch(e){}};
-const face=c=>reels[c.key]?.ids?.[0]||c.shorts,reel=c=>`<button class="w" data-reel="${c.key}">${pane({id:face(c),cats:c.cats})}<span class="sill" style="display:block"></span><b>${esc(c.name)}</b></button>`;
+/* the library: for each channel, its latest video ids (v) and Shorts ids (s). seed.js is the starting copy;
+   whatever this device learns from YouTube is newer, and is asked for again after 6 hours */
+let lib={v:{},s:{}};try{const x=JSON.parse(localStorage.getItem('khidki.lib'));if(x?.v&&x?.s)lib=x}catch(e){}
+const dead=new Set(),usable=l=>l.filter(x=>/^[\w-]{11}$/.test(x)&&!dead.has(x)&&!mine.off.includes(x));
+const getIds=(k,c)=>usable(lib[k][c.key]?.ids||window.SEED?.[k]?.[c.key]||[]);
+const isFresh=(k,c)=>!!lib[k][c.key]&&Date.now()-lib[k][c.key].t<216e5;
+const keep=(k,c,ids)=>{lib[k][c.key]={t:Date.now(),ids:ids.slice(0,k==='v'?120:60)};try{localStorage.setItem('khidki.lib',JSON.stringify(lib))}catch(e){}};
+const longList=c=>c.list.startsWith('UU')?'UULF'+c.list.slice(2):c.list,shortList=c=>'UUSH'+c.list.slice(2);
+let titles={};try{titles=JSON.parse(localStorage.getItem('khidki.titles'))||{}}catch(e){}
+const titleOf=id=>titles[id]||window.SEED?.t?.[id]||'';
+const cleanTitle=t=>String(t).replace(/#\S+/g,'').split(/[|｜]/)[0].replace(/\s+/g,' ').trim().slice(0,70);
+function nameIt(id,t){t=cleanTitle(t);if(!t)return;titles[id]=t;const k=Object.keys(titles);if(k.length>900)k.slice(0,200).forEach(x=>delete titles[x]);try{localStorage.setItem('khidki.titles',JSON.stringify(titles))}catch(e){}}
+const chItem=(c,id)=>({id,name:titleOf(id)||c.name,by:titleOf(id)?c.name:'',cats:c.cats,ch:c.key});
+const face=c=>getIds('s',c)[0]||c.shorts,reel=c=>`<button class="w" data-reel="${c.key}">${pane({id:face(c),cats:c.cats})}<span class="sill" style="display:block"></span><b>${esc(c.name)}</b></button>`;
+/* grids add more as you scroll */
+const grids={};
+function fill(id,items,now){grids[id]={items,n:0,now};$(id).innerHTML='';addMore(id)}
+function addMore(id){
+  const g=grids[id];if(!g||g.n>=g.items.length)return;
+  const part=g.items.slice(g.n,g.n+24);g.n+=part.length;$(id).insertAdjacentHTML('beforeend',part.map(v=>tile(v,v.id===g.now)).join(''));learnNames(part);
+  const t=document.querySelector(`[data-for=${id}]`);tails.unobserve(t);tails.observe(t);
+}
+const tails=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&addMore(e.target.dataset.for)),{rootMargin:'700px'});
+/* real names, from YouTube's public lookup; a video that may not be embedded is dropped */
+let noNames=false;
+async function learnNames(items){
+  const todo=items.filter(v=>v.ch&&!titleOf(v.id));
+  await Promise.all([0,1,2,3].map(async()=>{let v;while(!noNames&&(v=todo.shift())){
+    try{const q=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+v.id),{credentials:'omit'});
+      const els=document.querySelectorAll(`[data-id="${v.id}"]`);
+      if(q.ok){nameIt(v.id,(await q.json()).title);if(titleOf(v.id))els.forEach(e=>{e.querySelector('b').textContent=titleOf(v.id);const m=e.querySelector('small');if(m)m.textContent=CHANNELS.find(c=>c.key===v.ch)?.name||''})}
+      else if([400,401,403,404].includes(q.status)){dead.add(v.id);els.forEach(e=>e.classList.contains('now')||e.remove())}
+    }catch(e){noNames=true}}}));
+}
 const door=c=>`<button class="w" data-ch="${c.key}">${pane({id:c.pic,cats:c.cats})}<span class="sill" style="display:block"></span><b>${esc(c.name)}</b></button>`;
+/* picked videos and every channel's latest, mixed, newest more likely to come first */
+function pool(picks){
+  const deep=!!$('q').value.trim()||cat!=='all',seen=new Set(),score=(id,i)=>(rank[id]??=Math.random())+i*(deep?.02:.05),out=[];
+  for(const v of picks){seen.add(v.id);out.push([score(v.id,0),v])}
+  for(const c of doors())getIds('v',c).slice(0,120).forEach((id,i)=>{if(!seen.has(id)){seen.add(id);out.push([score(id,i),chItem(c,id)])}});
+  const ok=new Set(shown(out.map(x=>x[1])));
+  return out.filter(x=>ok.has(x[1])).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+}
+const goTo=e=>{const b=e.target.closest('[data-id]');if(!b)return;if(b.dataset.from)return b.dataset.from+'.'+b.dataset.id;return b.dataset.id};
 function draw(){
   const ch=doors(),has=k=>k==='all'||[...ch,...live()].some(x=>x.cats.includes(k));if(!has(cat))cat='all';
   $('cats').innerHTML=Object.entries(CATS).filter(([k])=>has(k)).map(([k,c])=>`<button data-c="${k}" aria-pressed="${k===cat}"><i style="--c:${c.c}">${c.a}</i>${c.n}</button>`).join('');
   const list=mix(shown()),sh=list.filter(v=>v.short),lo=list.filter(v=>!v.short),plain=cat==='all'&&!$('q').value.trim();
   const pick=plain&&lo.length?lo[0]:null;
   $('top').innerHTML=pick?`<div class="hero"><span class="shut"></span><button data-id="${esc(pick.id)}" aria-label="Play ${esc(pick.name)}">${pane(pick,1)}</button><span class="shut"></span></div><div class="sill"></div><h1>${esc(pick.name)}</h1>`:'';
-  $('grid').innerHTML=lo.filter(v=>v!==pick).map(tile).join('');
-  const dd=shown(ch),rr=mix(dd.filter(c=>c.shorts));$('tall').innerHTML=rr.map(reel).join('')+sh.map(tile).join('');$('doors').innerHTML=dd.map(door).join('');$('chansec').hidden=!dd.length;$('agenow').textContent=`Showing ages ${AGES[mine.age]}.`;
-  $('shortsec').hidden=!(sh.length+rr.length);$('longsec').hidden=!$('grid').children.length;$('none').hidden=!!(list.length||dd.length);
+  const dd=shown(ch),rr=mix(dd.filter(c=>c.shorts));$('tall').innerHTML=rr.map(reel).join('')+sh.map(tile).join('');$('doors').innerHTML=mix(dd).map(door).join('');$('chansec').hidden=!dd.length;$('agenow').textContent=`Showing ages ${AGES[mine.age]}.`;
+  fill('grid',pool(lo).filter(v=>v.id!==pick?.id));$('shortsec').hidden=!(sh.length+rr.length);$('longsec').hidden=!$('grid').children.length;$('none').hidden=!!(list.length||dd.length||$('grid').children.length);
 }
 $('cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const x=$('cats').scrollLeft;cat=b.dataset.c;draw();$('cats').scrollLeft=x;$('cats').querySelector(`[data-c=${cat}]`).focus({preventScroll:true})};
 $('q').oninput=draw;
 $('home').onclick=()=>{cat='all';$('q').value='';reshuffle();draw();scrollTo(0,0)};
 let away=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(away&&Date.now()-away>6e5&&!document.body.classList.contains('locked')){reshuffle();draw()}});
-document.querySelector('main').onclick=e=>{const d=e.target.closest('[data-ch]');if(d){location.hash='c-'+d.dataset.ch;return}const l=e.target.closest('[data-reel]');if(l){location.hash='s-'+l.dataset.reel;return}const b=e.target.closest('[data-id]');if(!b)return;const v=live().find(x=>x.id===b.dataset.id);location.hash=(v.short?'s-':'w-')+v.id};
+document.querySelector('main').onclick=e=>{const d=e.target.closest('[data-ch]');if(d){location.hash='c-'+d.dataset.ch;return}const l=e.target.closest('[data-reel]');if(l){location.hash='s-'+l.dataset.reel;return}const g=goTo(e);if(!g)return;if(g.includes('.'))location.hash='c-'+g;else{const v=live().find(x=>x.id===g);location.hash=(v.short?'s-':'w-')+v.id}};
+$('wall').onclick=e=>{const g=goTo(e);if(g)location.replace('#'+(g.includes('.')?'c-':'w-')+g)};
 $('swipeall').onclick=()=>{const b=$('tall').firstElementChild;location.hash='s-'+(b.dataset.reel||b.dataset.id)};
 
 /* player: each screen keeps ONE YouTube player and loads the next video into it. Phones and iPads
@@ -393,7 +461,7 @@ function build(d){
       onReady:()=>{d.ready=true;if(!d.v){try{d.p.stopVideo()}catch(e){}return}if(d.v!==first||v.at)load(d);else{learn(d);d.p.playVideo();watchdog(d)}},
       onStateChange:e=>{
         if(!d.v||d.me!==turn)return;learn(d);
-        if(e.data===1||e.data===3){d.began=true;reveal(d);if(e.data===1){fails=0;sound()}}
+        if(e.data===1||e.data===3){d.began=true;reveal(d);if(e.data===1){fails=0;sound();played(d)}}
         if(e.data===0&&Date.now()-d.t>600){const {box,v,next}=d;stop();panel(box,'',()=>play(d,box,v,next),next)}
       },
       onAutoplayBlocked:()=>quietly(d),
@@ -407,6 +475,12 @@ function load(d){
   const v=d.v,list=v.list;
   if(list)d.p.loadPlaylist({listType:'playlist',list,index:v.at||0});else d.p.loadVideoById(v.id);
   watchdog(d);
+}
+function played(d){
+  const x=d.p.getVideoData?.()||{},id=/^[\w-]{11}$/.test(x.video_id)?x.video_id:d.v.list?null:d.v.id;if(!id)return;
+  if(x.title&&(d.v.ch||d.v.h||d.v.list))nameIt(id,x.title);
+  const name=titleOf(id)||d.v.name;if(d===small)$('st').textContent=name;else $('wt').textContent=name;
+  mine.hist=[{id,name},...(mine.hist||[]).filter(h=>h.id!==id)].slice(0,20);save();
 }
 const reveal=d=>d.el.classList.remove('off');
 /* a channel's list arrives with its first video; ignore the list left over from the one before */
@@ -433,20 +507,26 @@ soundBtns.forEach(b=>b.onclick=()=>{const d=live1();if(!d)return;const me=turn;d
 
 /* watch screen */
 function openWatch(v){
-  const list=live().filter(x=>!x.short&&(cat==='all'||x.cats.includes(cat)||x===v)),i=list.findIndex(x=>x.id===v.id);
-  const go=n=>list[n]?()=>{location.replace('#w-'+list[n].id)}:null;
-  $('wt').textContent=v.name;$('wprev').disabled=!list[i-1];$('wnext').disabled=!list[i+1];
+  const list=mix(live().filter(x=>!x.short&&(cat==='all'||x.cats.includes(cat)||x===v))),i=list.findIndex(x=>x.id===v.id),n=list.length;
+  const go=k=>n>1?()=>location.replace('#w-'+list[(k+n)%n].id):null;
+  $('wt').textContent=v.name;$('wprev').disabled=$('wnext').disabled=n<2;
   $('wprev').onclick=go(i-1);$('wnext').onclick=go(i+1);
   const start=()=>play(big,$('wbox'),v,go(i+1));
   poster($('wbox'),v,start);start();
+  const same=x=>x.cats.some(c=>v.cats.includes(c)),p=pool(live().filter(x=>!x.short)).filter(x=>x.id!==v.id);
+  fill('wall',[...p.filter(same),...p.filter(x=>!same(x))]);
 }
 
-/* a channel: one video, then stop and offer the next */
-function openChannel(c,at=0){
-  $('wt').textContent=c.name;$('wprev').disabled=!at;$('wnext').disabled=false;
-  const go=n=>()=>openChannel(c,n);$('wprev').onclick=go(at-1);$('wnext').onclick=go(at+1);
-  const v={name:c.name,id:c.pic,cats:c.cats,list:c.list,at},start=()=>play(big,$('wbox'),v,go(at+1));
-  poster($('wbox'),v,start);start();
+/* a channel: its newest video, and everything else it has below. With no list yet, or an old one,
+   YouTube is asked for the list by playing it from the top */
+function openChannel(c,id){
+  let ids=getIds('v',c);const ask=!id&&(!ids.length||!isFresh('v',c));
+  if(!ask&&!id)id=ids[0];
+  const here=()=>ids.indexOf(id),to=k=>{if(ids.length)location.replace(`#c-${c.key}.${ids[(here()+k+ids.length)%ids.length]}`)},next=()=>to(1);
+  const show=()=>{$('wprev').disabled=$('wnext').disabled=ids.length<2;fill('wall',ids.map(x=>chItem(c,x)),id)};
+  const v=ask?{name:c.name,id:ids[0]||c.pic,cats:c.cats,ch:c.key,list:longList(c),at:0,learn(l){keep('v',c,l);ids=getIds('v',c);id=ids[0];show()}}:chItem(c,id);
+  $('wt').textContent=v.name;$('wprev').onclick=()=>to(-1);$('wnext').onclick=next;show();
+  const start=()=>play(big,$('wbox'),v,next);poster($('wbox'),v,start);start();
 }
 
 /* swipe feed: keeps going, mixing each channel's Shorts with the picked ones.
@@ -458,23 +538,25 @@ const step=n=>{const s=slides()[n];if(s){s.scrollIntoView({behavior:'smooth'})}}
 function mixer(first){
   const ok=x=>cat==='all'||x.cats.includes(cat),picks=live().filter(x=>x.short&&ok(x)&&x!==first),
    order=(ids,from)=>shuffle(span(from,Math.min(10,ids.length))).concat(shuffle(span(10,ids.length))),
-   chans=doors().filter(c=>c.shorts&&(ok(c)||c===first)).map(c=>{const ids=reelIds(c);return {c,ids,bad:0,todo:ids?order(ids,0):[]}});
-  let pq=shuffle([...picks]),round=[];
+   chans=doors().filter(c=>c.shorts&&(ok(c)||c===first)).map(c=>{const ids=getIds('s',c);return {c,ids:ids.length?ids:null,old:!isFresh('s',c),bad:0,todo:ids.length?order(ids,0):[]}});
+  let pq=shuffle([...picks]),round=[],count=0;
   const pull=h=>{if(!h.todo.length)h.todo=order(h.ids,0);return h.ids[h.todo.shift()]};
-  /* until the list is known, play it from the top: that is the newest Short */
-  const from=h=>({h,vid:null,name:h.c.name,cats:h.c.cats,
-    get id(){return this.vid||(h.ids?this.vid=pull(h):h.c.shorts)},
-    get list(){return h.ids||this.vid?undefined:'UUSH'+h.c.list.slice(2)},
-    learn(ids){
-      if(h.ids||!ids?.length)return;
-      h.ids=ids.slice(0,60);this.vid=h.ids[0];h.todo=order(h.ids,1);keepReels(h.c,h.ids);
+  /* now and then, or when nothing is known yet, play a channel's Shorts from the top: that is its newest, and brings the new list */
+  const from=(h,newest)=>({h,ask:newest||!h.ids||++count%4===0,vid:null,name:h.c.name,cats:h.c.cats,
+    asking(){return !this.vid&&(!h.ids||(this.ask&&h.old))},
+    get id(){return this.vid||(this.asking()?h.ids?.[0]||h.c.shorts:this.vid=pull(h))},
+    get list(){return this.asking()?shortList(h.c):undefined},
+    learn(l){
+      if(!l?.length||!this.asking())return;
+      keep('s',h.c,l);h.ids=getIds('s',h.c);if(!h.ids.length){h.ids=null;h.bad=9;return}
+      h.old=false;this.vid=h.ids[0];h.todo=order(h.ids,1);
       feed.forEach((x,i)=>{if(i>at&&x.h===h)paint(i)});
     },
-    broke(){if(!h.ids)h.bad++}
+    broke(){if(this.asking()){h.old=false;if(!h.ids)h.bad++}}
   });
   let start=first;
   return ()=>{
-    if(start){const f=start;start=null;if(!f.key)return f;const h=chans.find(h=>h.c===f),it=from(h);if(h.ids){it.vid=h.ids[0];h.todo=h.todo.filter(n=>n)}return it}
+    if(start){const f=start;start=null;if(!f.key)return f;const h=chans.find(h=>h.c===f),it=from(h,true);if(h.ids&&!h.old){it.vid=h.ids[0];h.todo=h.todo.filter(n=>n)}return it}
     if(!round.length){
       round=shuffle(chans.filter(h=>h.bad<3)).map(h=>()=>from(h));
       const n=Math.max(1,Math.ceil(round.length/3));
@@ -518,14 +600,14 @@ $('sprev').onclick=()=>step(at-1);$('snext').onclick=()=>step(at+1);
 let opened=false;
 function goHome(){if(opened)history.back();else{history.replaceState(null,'',location.pathname+location.search);route()}}
 function route(){
-  stop();eye?.disconnect();clearTimeout(settle);$('wbox').innerHTML='';noSlides();label('',false);
+  stop();eye?.disconnect();clearTimeout(settle);$('wbox').innerHTML='';$('wall').innerHTML='';grids.wall=null;noSlides();label('',false);
   const h=location.hash.slice(1),id=h.slice(2),v=live().find(x=>x.id===id),was=document.body.classList.contains('locked');
-  const c=h.startsWith('c-')&&doors().find(x=>x.key===id),w=c||h.startsWith('w-')&&v,s=h.startsWith('s-')&&(doors().find(x=>x.shorts&&x.key===id)||v),a=h==='grown-ups'||h.startsWith('list-');gift=h.startsWith('list-')?unpack(h.slice(5)):null;
+  const [ck,cv]=id.split('.'),c=h.startsWith('c-')&&doors().find(x=>x.key===ck),w=c||h.startsWith('w-')&&v,s=h.startsWith('s-')&&(doors().find(x=>x.shorts&&x.key===id)||v),a=h==='grown-ups'||h.startsWith('list-');gift=h.startsWith('list-')?unpack(h.slice(5)):null;
   $('watch').hidden=!w;$('swipe').hidden=!s;$('adult').hidden=!a;
   document.body.classList.toggle('locked',!!(w||s||a));
   if(!was&&(w||s||a)&&booted)opened=true;
   if(!(w||s||a)){opened=false;draw()}
-  if(c)openChannel(c);else if(w)openWatch(v);if(s)openSwipe(s);if(a)lock();
+  if(w)$('watch').scrollTop=0;if(c)openChannel(c,/^[\w-]{11}$/.test(cv)?cv:null);else if(w)openWatch(v);if(s)openSwipe(s);if(a)lock();
   if(w||s||a)$(w?'watch':s?'swipe':'adult').querySelector('[data-back]').focus({preventScroll:true});
 }
 addEventListener('hashchange',route);
@@ -541,7 +623,7 @@ function unpack(t){
     const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
     const known=new Set([...CHANNELS.map(c=>c.key),...VIDEOS.map(v=>v.id)]);
     const a=(Array.isArray(o.a)?o.a:[]).slice(0,200).map(([id,name,cats,yrs,sh])=>({id,name:String(name).slice(0,60),by:'',cats:[].concat(cats).filter(c=>c!=='all'&&Object.hasOwn(CATS,c)),ages:[].concat(yrs).filter(y=>Object.hasOwn(AGES,y)).map(Number),short:!!sh})).filter(v=>/^[\w-]{11}$/.test(v.id)&&v.cats.length&&v.ages.length);
-    return {added:a,off:(Array.isArray(o.o)?o.o:[]).filter(x=>known.has(x)),age:AGES[o.g]?+o.g:1};
+    return {added:a,off:(Array.isArray(o.o)?o.o:[]).filter(x=>known.has(x)||/^[\w-]{11}$/.test(x)).slice(0,300),age:AGES[o.g]?+o.g:1};
   }catch(e){return null}
 }
 const shareLink=()=>{const own=mine.added.filter(v=>!mine.off.includes(v.id));return location.origin+location.pathname+'#list-'+pack({a:own.map(v=>[v.id,v.name,v.cats,v.ages||[1],v.short?1:0]),o:mine.off.filter(x=>!mine.added.some(v=>v.id===x)),g:mine.age})};
@@ -577,10 +659,36 @@ $('add').onsubmit=e=>{e.preventDefault();
   const yrs=[...$('aages').querySelectorAll(':checked')].map(x=>+x.value);if(!yrs.length)return say('Choose at least one age.');
   mine.added=[{id,name,by:'',cats,ages:yrs,short:$('ashort').checked},...mine.added.filter(v=>v.id!==id)];mine.off=mine.off.filter(x=>x!==id);
   const ok=save();e.target.reset();ages();rows();say(ok?`Added ${name}.`:`Added ${name}, but this browser will not save it.`)};
-function rows(){$('rows').innerHTML=[...CHANNELS.map(c=>({id:c.key,name:c.name,by:'Whole channel',ages:c.ages,url:'playlist?list='+c.list})),...all()].map(v=>{const off=mine.off.includes(v.id);return `<div class="row${off?' off':''}"><span>${esc(v.name)}<small>${esc([v.by,v.url?'':v.short?'Short':'Video','ages '+(v.ages||[1]).map(a=>AGES[a]).join(' and '),off?'hidden':''].filter(Boolean).join(', '))}</small></span><a href="https://www.youtube.com/${esc(v.url||'watch?v='+v.id)}" target="_blank" rel="noopener">Check</a><button data-t="${esc(v.id)}">${off?'Show':'Hide'}</button></div>`}).join('')}
-$('rows').onclick=e=>{const id=e.target.dataset.t;if(!id)return;mine.off=mine.off.includes(id)?mine.off.filter(x=>x!==id):[...mine.off,id];save();rows()};
+function rows(){
+  const past=[...(mine.hist||[]),...Object.entries(mine.hid||{}).map(([id,name])=>({id,name})).filter(h=>mine.off.includes(h.id)&&!(mine.hist||[]).some(x=>x.id===h.id))];
+  $('recent').innerHTML=past.map(h=>{const off=mine.off.includes(h.id);return `<div class="row${off?' off':''}"><span>${esc(h.name)}${off?'<small>hidden</small>':''}</span><a href="https://www.youtube.com/watch?v=${esc(h.id)}" target="_blank" rel="noopener">Check</a><button type="button" data-t="${esc(h.id)}" data-n="${esc(h.name)}">${off?'Show':'Hide'}</button></div>`}).join('')||'<p>Nothing yet.</p>';
+$('rows').innerHTML=[...CHANNELS.map(c=>({id:c.key,name:c.name,by:'Whole channel',ages:c.ages,url:'playlist?list='+c.list})),...all()].map(v=>{const off=mine.off.includes(v.id);return `<div class="row${off?' off':''}"><span>${esc(v.name)}<small>${esc([v.by,v.url?'':v.short?'Short':'Video','ages '+(v.ages||[1]).map(a=>AGES[a]).join(' and '),off?'hidden':''].filter(Boolean).join(', '))}</small></span><a href="https://www.youtube.com/${esc(v.url||'watch?v='+v.id)}" target="_blank" rel="noopener">Check</a><button data-t="${esc(v.id)}">${off?'Show':'Hide'}</button></div>`}).join('')}
+$('panel').onclick=e=>{const id=e.target.dataset.t;if(!id)return;if(e.target.dataset.n)mine.hid={...mine.hid,[id]:e.target.dataset.n};mine.off=mine.off.includes(id)?mine.off.filter(x=>x!==id):[...mine.off,id];save();rows()};
 $('copy').onclick=async()=>{const dump=(n,l)=>`const ${n} = [\n`+l.map(v=>'  '+JSON.stringify(v).replace(/</g,'\\u003c')).join(',\n')+'\n];',on=x=>!mine.off.includes(x.key||x.id),t=dump('CHANNELS',CHANNELS.filter(on))+'\n'+dump('VIDEOS',all().filter(on));
   try{await navigator.clipboard.writeText(t);$('copymsg').textContent='Copied.'}catch(e){$('copymsg').textContent='This browser blocked copying.'}};
+
+/* ask YouTube for every channel's lists, one at a time, in a small player you can see */
+let hunting=false;
+$('hunt').onclick=async()=>{
+  if(hunting)return;hunting=true;const say=t=>$('huntmsg').textContent=t,box=$('huntbox');box.hidden=false;let got=0,miss=[];
+  try{await loadApi();
+    const jobs=CHANNELS.filter(c=>!mine.off.includes(c.key)).flatMap(c=>[['v',c,longList(c)],...(c.shorts?[['s',c,shortList(c)]]:[])]);
+    for(const [i,[k,c,list]] of jobs.entries()){
+      if($('adult').hidden)break;
+      say(`${c.name}, ${i+1} of ${jobs.length}`);
+      const ids=await new Promise(ok=>{
+        box.innerHTML='<div></div>';let p,n=0;const done=x=>{clearInterval(t);try{p.destroy()}catch(e){}ok(x)};
+        const t=setInterval(()=>{const l=p?.getPlaylist?.();if(l?.length)done(l);else if(++n>40)done(null)},150);
+        p=new YT.Player(box.firstChild,{host:'https://www.youtube-nocookie.com',width:'100%',height:'200',playerVars:{listType:'playlist',list,mute:1,playsinline:1,rel:0,origin:location.origin}});
+      });
+      if(ids){keep(k,c,ids);got+=ids.length}else miss.push(c.name);
+    }
+    say(`Found ${got} videos and Shorts.${miss.length?' No answer for: '+[...new Set(miss)].join(', ')+'.':''}`);
+    const cutTo=(o,n)=>Object.fromEntries(Object.entries(o).map(([k,x])=>[k,x.ids.slice(0,n).join(' ')]));
+    $('huntout').hidden=false;$('huntout').value=JSON.stringify({v:cutTo(lib.v,40),s:cutTo(lib.s,30)});
+  }catch(e){say('YouTube did not load. Check the internet, then try again.')}
+  box.hidden=true;box.innerHTML='';hunting=false;
+};
 
 let booted=false;route();booted=true;
 if(location.protocol!=='file:')setTimeout(()=>loadApi().catch(()=>{}),1500);

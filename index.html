@@ -251,10 +251,10 @@ const CHANNELS = [
   {key:"teded",name:"TED-Ed",ages:[4],cats:["science","stories"],list:"UUsooa4yRKGN_zEE8iknghZA",pic:"Jt-18xu2hGg",shorts:"QRA1-6imP3s"},
   {key:"rober",name:"Mark Rober",ages:[4],cats:["science","make"],list:"UUY1kMZp36IQSyNx_9h4mpCg",pic:"C57hGV_qovw",shorts:"C57hGV_qovw"},
   {key:"jugnu",name:"Jugnu Kids",ages:[1,2],cats:["hindi","songs"],list:"UUsCe7SNQckiRJ6y563SIupg",pic:"X18sPs3IhvQ",shorts:"QOF4m--3WEU"},
-  {key:"rajshri",name:"Rajshri Kids",ages:[1,2],cats:["hindi","songs"],list:"UUw7XzgDD1N1OiIX7h9N5BtA",pic:"DnnyjwsqIl0",shorts:"2GYR5rFLmio"},
+  {key:"rajshri",name:"Rajshri Kids",ages:[2,3],cats:["hindi","songs","toons"],list:"UUw7XzgDD1N1OiIX7h9N5BtA",pic:"DnnyjwsqIl0",shorts:"2GYR5rFLmio"},
   {key:"videogyan",name:"Videogyan Rhymes",ages:[1,2],cats:["songs","learn"],list:"UUs0upBDG-dCAxy8_VDPE5XA",pic:"0kM87GPdSI0",shorts:"dFVyXRH8-ko"},
   {key:"pebbles",name:"Pebbles Kids Learning",ages:[1,2],cats:["learn","songs"],list:"UUc-BG8L5o7yqQjM81yHePnA",pic:"68rgrSPLh6E",shorts:"45AC5t0mhQk"},
-  {key:"appu",name:"Appu Series",ages:[1,2],cats:["songs","learn"],list:"UUs7on9W7SIbyO4f-Pb7lgbg",pic:"mLZVKVEHh_s",shorts:"b_BqTpleLDw"},
+  {key:"appu",name:"Appu Series",ages:[1,2],cats:["songs","learn"],list:"UUs7on9W7SIbyO4f-Pb7lgbg",pic:"mLZVKVEHh_s"},
   {key:"bookbox",name:"BookBox",ages:[2,3],cats:["stories","learn"],list:"UUXi30od7Ni_qTEarR2NAtfg",pic:"jby_F6nknMY"},
   {key:"pratham",name:"Pratham Books StoryWeaver",ages:[2,3],cats:["stories"],list:"UUH9_ahl5Vu8P9tElauPWahg",pic:"VfALp5qVGyI",shorts:"b-kC2SWDDCs"},
   {key:"ack",name:"Amar Chitra Katha",ages:[2,3],cats:["stories"],list:"UUaymvCOGWUB4kcOh0bXPZZg",pic:"GjLHuvtxgiE",shorts:"yMjy8cIoBU8"},
@@ -375,7 +375,7 @@ const keep=(k,c,ids)=>{lib[k][c.key]={t:Date.now(),ids:ids.slice(0,k==='v'?120:6
 const longList=c=>c.list.startsWith('UU')?'UULF'+c.list.slice(2):c.list,shortList=c=>'UUSH'+c.list.slice(2);
 let titles={};try{titles=JSON.parse(localStorage.getItem('khidki.titles'))||{}}catch(e){}
 const titleOf=id=>titles[id]||window.SEED?.t?.[id]||'';
-const cleanTitle=t=>String(t).replace(/#\S+/g,'').split(/[|｜]/)[0].replace(/\s+/g,' ').trim().slice(0,70);
+const cleanTitle=t=>[...String(t).replace(/#\S+/g,'').split(/[|｜]/)[0].replace(/\s+/g,' ').trim()].slice(0,70).join('');
 function nameIt(id,t){t=cleanTitle(t);if(!t)return;titles[id]=t;const k=Object.keys(titles);if(k.length>900)k.slice(0,200).forEach(x=>delete titles[x]);try{localStorage.setItem('khidki.titles',JSON.stringify(titles))}catch(e){}}
 const chItem=(c,id)=>({id,name:titleOf(id)||c.name,by:titleOf(id)?c.name:'',cats:c.cats,ch:c.key});
 const face=c=>getIds('s',c)[0]||c.shorts,reel=c=>`<button class="w" data-reel="${c.key}">${pane({id:face(c),cats:c.cats})}<span class="sill" style="display:block"></span><b>${esc(c.name)}</b></button>`;
